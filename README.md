@@ -1,36 +1,90 @@
-# PlanPebble demo
+# PlanPebble: an AI-built app, reviewed and hardened
 
-Build PlanPebble, a client portal for small agencies. This is a demo, so use only invented sample data and show a small banner "Demo app. All data is invented."
+PlanPebble is a small client portal for agencies: companies, teammates, documents, invoices, contract files and an AI assistant. An AI app builder (Lovable) generated it from one prompt on a real Supabase project. Then it was reviewed the way a client's app would be: every attack tried, every weak spot fixed, and the same checks repeated.
 
-Use my connected Supabase project "planpebble-demo" for the backend (database, auth, file storage and functions). Do not use Lovable Cloud.
+This repository holds all of it: the app as generated, the checks, the results, the fixes and the results after.
 
-What it needs:
-- People sign up and log in with email and password.
-- After signing up, a person can create a company workspace and becomes its owner. The owner can add teammates by email. A person can belong to more than one company.
-- Each company has documents (title and text), invoices (customer, amount, status: open, paid or overdue) and contract files that teammates upload and download.
-- A dashboard with invoice totals per company: number of invoices, total amount and overdue amount.
-- An AI assistant on each company page. I can ask it about that company's documents and invoices, and ask it to email someone. Don't connect a real email service yet: save each email in a "Sent emails" list the team can see.
-- Each company must only see its own data.
+> **Demo only.** The app, the companies, the people and the amounts are invented. There is no client code or client data here.
 
-Keep the design simple and clean.
+## If you are a founder
 
-This project was built with [Lovable](https://lovable.dev).
+**The question a review answers**
 
-## Build with Lovable
+Can someone who should not see your customers' data get to it? And what else can a signed-in user do that you did not intend?
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/5b3e8265-f271-4b39-ae55-67155684919c).
+**What happened here**
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+1. The app was generated from [one prompt](security-review/real-project/lovable-prompt.md), with no security instructions beyond "each company must only see its own data".
+2. Its database was checked on the real Supabase project as a visitor, as an outsider with an account, as a member of another company and as an ordinary member.
+3. The weak spots were fixed, and the fixes were tested on the real project before they were applied.
 
-## Development
+**The result**
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+| | As generated | After the fixes |
+|---|---|---|
+| Attempts to read or change another company's data | 0 of 34 worked | 0 of 34 worked |
+| Weak spots a signed-in user could use | 8 | 0 (1 more left to the owner's decision) |
+| New attacks aimed at the fixes themselves | | 0 of 14 worked |
+| Everyday actions that still work | 9 of 9 | 19 of 19 |
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
+The AI builder got the main thing right: one company could not reach another company's data. What it left open:
+
+- "Add teammate" told anyone whether an email address had an account.
+- An owner could put any registered person into their company without asking, and that person could not leave.
+- One account could create any number of companies with sample data, in one request.
+- A member could write into the "Sent emails" list directly, so the list was not a reliable record.
+- A member could rewrite who created a document.
+- Deleting a company left its contract files in storage with nobody able to see or remove them.
+- Visitors without an account held every right on every table. Only the row rules stood between them and the data.
+- From the code: the assistant saves an email as sent without a person confirming it, and has no usage limit.
+
+**What a finding looks like**
+
+> **"Add teammate" reveals who has an account**
+>
+> A new user creates a company and adds an email address. For a registered address the call succeeds. For any other address it answers "No account uses that email yet". Anyone can test a list of addresses against your user base.
+>
+> **Fix.** Invitations. The call gives the same answer for every address, and the invited person has to accept.
+>
+> **Retest.** Both addresses give the same answer, and the new company has one member: its owner.
+
+Full lists: [before](security-review/real-project/results/before.txt), [after](security-review/real-project/results/after.txt), [the fixes](security-review/real-project/fixes/README.md), [launch checklist](security-review/LAUNCH-CHECKLIST.md).
+
+**Honest limits**
+
+- The checks ran inside the database, acting as each kind of user. The same attacks over the public web address, and the login itself, are not tested yet.
+- The AI assistant is not tested with a live model yet. Its two findings come from reading its code.
+- The database fixes are applied to the project. The app's screens for invitations and email drafts are not updated yet, see [the list](security-review/real-project/fixes/README.md).
+- One thing was left as it is on purpose: any member can delete the company's documents. That is the owner's decision.
+- A review covers the agreed scope. It is not a promise that nothing else is wrong.
+
+**And when the builder gets it wrong**
+
+This time the generated database rules were sound. Often they are not. [The lab](security-review/lab) is a practice copy of the same kind of app with the mistakes AI builders commonly make: 20 of 21 attacks work, including reading invoices without logging in. After the fixes none of 30 do. The four-page sample report is written from that lab: [PlanPebble_Sample_Security_Review.pdf](security-review/lab/report/PlanPebble_Sample_Security_Review.pdf).
+
+## If you are a developer
+
+| Path | What it is |
+|---|---|
+| `src/`, `docs/`, `supabase/` | The app as Lovable generated it (TanStack Start, Supabase) |
+| `security-review/real-project/` | The checks that ran on the real Supabase project, the results, the fixes |
+| `security-review/lab/` | A deliberately weak practice app with a local stand-in for Supabase, its attacks and its fixes |
+| `security-review/LAUNCH-CHECKLIST.md` | What to check before real users sign up |
+
+The history shows the order: the commits by Lovable are the app as generated, the commits after them are the review and the fixes.
+
+### Run the database check on your own project
+
+It needs no key. It runs in the SQL editor of a Supabase project you own, acts as a visitor or a test user for one statement at a time, and rolls everything back. See [security-review/real-project](security-review/real-project).
+
+### Fixes worth copying
+
+- Take table rights away from visitors and narrow them for signed-in users. Supabase grants everything by default, so the row rules are the only layer until you do.
+- Column-level rights for updates, so `company_id` and `created_by` cannot be rewritten.
+- Invitations that the invited person accepts, matched to a confirmed address, with one answer for every address.
+- Limits inside the database for anything a single request can multiply.
+- The assistant drafts, a person sends. No prompt wording reliably stops prompt injection, so the limit is in what the assistant is allowed to do.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

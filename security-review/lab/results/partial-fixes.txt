@@ -1,0 +1,6 @@
+--- A. RLS switched on for invoices only: table is closed, the view still answers
+0
+Fernhill Studio|2820.00
+Quillby Dental|2960.00
+--- B. A members policy that queries its own table
+psql:tests/partial-fixes.sql:9: ERROR:  infinite recursion detected in policy for relation "memberships"

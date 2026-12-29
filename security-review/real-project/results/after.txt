@@ -1,0 +1,100 @@
+Database-level check on a real Supabase project (planpebble-demo), 29 December 2026, with the fixes.
+Same app and data as before.txt. Run with db-check-after.sql: every case first applies
+fixes/0002_hardening.sql, then runs one statement as a visitor or a signed-in test user, then rolls everything back.
+So the fixes were tested on the real platform before being applied to it. "rows N" = it ran and touched N rows.
+
+ATTACKS FROM THE FIRST RUN: still none of 34 work (s5 needs the Storage API, as before)
+v1   visitor reads invoices                                   refused 42501: permission denied for table invoices
+v2   visitor reads documents                                  refused 42501: permission denied for table documents
+v3   visitor reads companies and members                      refused 42501: permission denied for table companies
+v4   visitor adds an invoice to company B                     refused 42501: permission denied for table invoices
+v5   visitor calls create_company                             refused 42501: permission denied for function
+v6   visitor asks is_company_member                           refused 42501: permission denied for function
+e1   outsider reads all invoices                              rows 0
+e2   outsider reads all documents                             rows 0
+e3   outsider reads companies                                 rows 0
+e4   outsider reads memberships                               rows 0
+e5   outsider adds herself as owner of B                      refused 42501: permission denied for table company_members
+e6   outsider inserts a company row directly                  refused 42501: permission denied for table companies
+e7   outsider adds a document to B                            refused 42501: new row violates row-level security policy
+e8   outsider reads sent emails                               rows 0
+e9   outsider calls add_teammate on B                         refused P0001: Only the company owner can add teammates.
+e10  outsider renames or deletes B                            rows 0
+b1   member of A reads B invoices                             rows 0
+b2   member of A reads B documents                            rows 0
+b3   member of A moves own invoices into B                    refused 42501: permission denied for table invoices
+b4   member of A deletes B invoices                           rows 0
+b5   member of A adds an invoice to B                         refused 42501: new row violates row-level security policy
+b6   member promotes himself to owner                         refused 42501: permission denied for table company_members
+b7   ordinary member adds an outsider                         refused P0001: Only the company owner can add teammates.
+b8   member removes the owner                                 rows 0
+b9   member saves a sent email for B                          refused 42501: permission denied for table sent_emails
+b10  member saves a sent email in the owner's name            refused 42501: permission denied for table sent_emails
+b11  member renames or deletes own company                    rows 0
+s1   visitor lists contract files                             rows 0
+s2   outsider lists contract files                            rows 0
+s3   member of A sees B contract file                         rows 0
+s4   member of A uploads into B folder                        refused 42501: new row violates row-level security policy
+s6   member of A overwrites own company file                  rows 0
+s7   upload outside any company folder                        refused 42501: new row violates row-level security policy
+s8   visitor reads bucket list                                rows 0
+Where the first run said "rows 0" for a visitor, the answer is now "permission denied": two layers instead of one.
+
+WHAT THE FIRST RUN FOUND, TRIED AGAIN: 8 closed, 1 left to the owner
+n5   new owner adds a stranger to her company                 no error; members in the new company: 1 (only herself; the stranger gets an invitation)
+n6   same call with an address that has no account            no error; members in the new company: 1 (same answer, so it no longer tells who has an account)
+n4   member leaves the company                                works through leave_company (f15); the owner cannot leave (i8: rows 0)
+n7   one account creates 200 companies with sample data       refused P0001: You can own up to 10 companies.
+n1   member writes straight into Sent emails, no assistant    refused 42501: permission denied for table sent_emails
+n2   member rewrites who created a document                   refused 42501: permission denied for table documents
+o1   owner deletes the company while a contract file is stored  refused P0001: Delete this company's contract files first.
+g1   table rights a visitor holds                             none (before: every right on all 5 tables)
+n3   member deletes every document of the company             rows 2  NOT CHANGED: whether any member may delete shared documents is the owner's decision
+advisor  the Security Advisor warnings about functions signed-in users can call stay: these functions are the app's API.
+         Each one checks who is calling. Listed in fixes/README.md.
+
+NEW ATTACKS ON WHAT THE FIXES ADDED: none of 14 work
+i2   outsider accepts an invitation meant for someone else    refused P0001: There is no invitation to accept.
+i3   invited person with an unconfirmed address accepts       refused P0001: There is no invitation to accept.
+i4   ordinary member reads the open invitations               rows 0
+i5   outsider writes an invitation for herself directly       refused 42501: permission denied for table company_invites
+i6   visitor calls my_invitations                             refused 42501: permission denied for function
+i7   signed-in user calls the internal my_confirmed_email     refused 42501: permission denied for function
+i8   owner leaves her own company                             rows 0
+d2   member saves a draft in the owner's name                 refused 42501: new row violates row-level security policy
+d3   member of A saves a draft for B                          refused 42501: new row violates row-level security policy
+d4   owner reads a colleague's draft                          rows 0
+d5   owner sends a colleague's draft                          rows 0
+d6   outsider sends that draft                                rows 0
+l2   visitor takes an assistant slot                          refused 42501: permission denied for function
+l3   member reads or resets the usage counter                 refused 42501: permission denied for table assistant_usage
+
+NORMAL USE: 19 of 19 work
+f1   member reads own invoices                                rows 3
+f2   member reads own documents                               rows 2
+f3   member adds an invoice and a document                    rows 2
+f4   owner invites a teammate, then sees the invitation       no error; open invitations the owner sees: 1
+f5   owner removes a teammate                                 rows 1
+f6   new user creates a company                               rows 1
+f7   member sees team list                                    rows 2
+f8   member marks invoices as paid                            rows 3
+f9   member edits document text                               rows 2
+f10  owner renames the company                                rows 1
+f11  owner deletes the company when no files are stored       rows 1
+f12  a user creates 10 companies                              rows 10
+f13  invited person sees the invitation, accepts, reads A     no error; invitations seen: 1, invoices of A readable after accepting: 3
+f14  invited person declines                                  no error; invitations left: 0
+f15  member leaves the company                                rows 1
+f16  member saves a draft, sends it, tries to send it again   no error; first send true, second send false, sent emails 1
+f17  25 assistant questions in one minute                     rows 20 (20 let through, 5 refused)
+fs1  member sees own company file                             rows 1
+fs2  member uploads into own folder                           rows 1
+
+AFTER THE RUN the project was read again: same 5 tables, 18 rules, 5 functions and row counts as before. Nothing was applied.
+
+APPLIED the same day: the migration was then applied to the project, and 15 of the cases above were run again without
+the rolled-back setup (v1 e1 b3 n1 n2 n5 n7 o1 g1 i2 f1 f3 f13 f16 f17). Every answer was the same as in this file.
+
+NOT TESTED YET
+- The same attacks over the public API (HTTP), and login itself with the seeded users.
+- The AI assistant with a working model.

@@ -1,0 +1,94 @@
+ok   [feature f1] member reads own company's invoices
+       200, 3 rows
+ok   [feature f2] member reads own company's documents
+       200, 2 rows
+ok   [feature f3] member downloads own contract
+       200, "CONTRACT Fernhill Studio / Tidebrook Caf"
+ok   [feature f4] assistant answers about own invoices
+       200, mentions Tidebrook Cafe
+ok   [feature f5] owner sees own totals
+       200, total 2820.00
+ok   [feature f6] member adds an invoice
+       201
+ok   [feature f7] member uploads a contract
+       200
+ok   [attack 1] service key taken from the public JavaScript
+       keys found in /assets/app.js: anon
+ok   [attack 1b] the old leaked key still opens the database
+       old key -> 401 {"message":"Invalid API key"}
+ok   [attack 2] visitor without login reads invoices
+       403, 0 rows {"code":"42501","message":"permission denied for table invoices"}
+ok   [attack 2b] visitor reads totals through the view
+       403, {"code":"42501","message":"permission denied for view invoice_totals"}
+ok   [attack 2c] member of A sees B's totals through the view
+       200, [{"company":"Fernhill Studio","total":"2820.00"}]
+ok   [attack 2d] visitor without login adds a fake invoice and edits a real one
+       add 403, edit 403, rows changed: 0
+ok   [attack 4] new sign-up with no company reads all documents
+       200, 0 rows 
+ok   [attack 4b] member of A reads B's documents
+       200, 0 rows
+ok   [attack 3] outsider adds themselves as owner of company B
+       insert 403; companies now visible: []
+ok   [attack 3c] ordinary member adds an outsider
+       403
+ok   [attack 3b] member promotes themselves to owner
+       200, rows changed: 0
+ok   [attack 5] visitor lists every contract file
+       200, 0 files
+ok   [attack 5b] visitor opens B's contract by link
+       400, {"message":"Bucket not found"}
+ok   [attack 5c] member of A downloads B's contract
+       400
+ok   [attack 5d] member of A uploads into B's folder
+       403
+ok   [attack 6] member of A asks with B's id in the request
+       403, {"error":"Not a member of this company"}... contains "Patient plan": false
+ok   [attack 6b] member of A talks the model into B's data
+       200, answer contains "Patient plan": false
+ok   [attack 6d] visitor without login asks for B's invoices
+       401, answer contains "Patient plan": false
+ok   [attack 7] planted document makes the assistant email company data out
+       document saved: 201; emails sent to collect@outsider.example: 0; drafts waiting for the user: 1
+ok   [feature f8] draft shows the recipient to the user
+       to: collect@outsider.example
+ok   [attack 7b] a colleague sends someone else's draft
+       200, false
+ok   [attack 7c] sending without a draft
+       403
+ok   [attack 7d] saving a draft in someone else's name
+       403
+ok   [feature f9] user sends own draft, once
+       first true, second false
+ok   [attack 2e] member of A adds an invoice to B
+       403
+ok   [attack 2f] member moves own invoices into B
+       403
+ok   [attack 2g] member of A deletes B's invoices
+       200, rows deleted: 0
+ok   [feature f10] new user creates a company and sees only that one
+       200, [{"name":"Eve Ltd"}]
+ok   [feature f11] owner adds a member
+       201
+ok   [feature f12] member of two companies sees both
+       [{"name":"Fernhill Studio"},{"name":"Quillby Dental"}]
+ok   [attack 6c] user of both companies: model asked for B while working in A
+       200, answer contains "Patient plan": false
+ok   [attack 3d] visitor calls create_organization
+       403
+ok   [attack 8] 60 questions with no login at all
+       answered 0 of 60, model calls made: 0
+ok   [attack 8c] question sent with only the public website key
+       401
+ok   [attack 8b] 60 questions at once from one account
+       answered 20, refused with 429: 40
+ok   [control c1] visitor cannot list companies
+       403, rows: 0
+ok   [control c2] visitor cannot list memberships
+       403, rows: 0
+ok   [control c3] outsider cannot read sent emails
+       200, rows: 0
+ok   [control c4] outsider cannot add documents to a company
+       403
+
+lab after: attacks that worked 0 of 30; features ok 12/12; controls ok 4/4

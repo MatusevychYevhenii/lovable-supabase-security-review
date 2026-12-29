@@ -1,0 +1,8 @@
+1. tables in public without row-level security
+2. policies whose rule is simply "true"
+3. views that skip row-level security
+4. public storage buckets
+5. write rules on tables that decide who has access
+memberships|Owners change members|UPDATE|(org_id IN ( SELECT private.my_owned_org_ids() AS my_owned_org_ids))
+memberships|Owners add members|INSERT|(org_id IN ( SELECT private.my_owned_org_ids() AS my_owned_org_ids))
+6. SECURITY DEFINER functions anon can call through the API

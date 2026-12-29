@@ -1,0 +1,13 @@
+1. tables in public without row-level security
+invoices
+2. policies whose rule is simply "true"
+orgs|Users can create orgs|INSERT
+documents|Authenticated users can view documents|SELECT
+3. views that skip row-level security
+invoice_totals
+4. public storage buckets
+contracts
+5. write rules on tables that decide who has access
+memberships|Users can update own membership|UPDATE|(user_id = auth.uid())
+memberships|Users can create own membership|INSERT|(user_id = auth.uid())
+6. SECURITY DEFINER functions anon can call through the API

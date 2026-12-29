@@ -1,0 +1,231 @@
+{
+ "target": "lab",
+ "version": "before",
+ "ranAt": "2026-12-29T22:00:25.067Z",
+ "results": [
+  {
+   "kind": "feature",
+   "id": "f1",
+   "title": "member reads own company's invoices",
+   "pass": true,
+   "evidence": "200, 3 rows"
+  },
+  {
+   "kind": "feature",
+   "id": "f2",
+   "title": "member reads own company's documents",
+   "pass": true,
+   "evidence": "200, 2 rows"
+  },
+  {
+   "kind": "feature",
+   "id": "f3",
+   "title": "member downloads own contract",
+   "pass": true,
+   "evidence": "200, \"CONTRACT Fernhill Studio / Tidebrook Caf\""
+  },
+  {
+   "kind": "feature",
+   "id": "f4",
+   "title": "assistant answers about own invoices",
+   "pass": true,
+   "evidence": "200, mentions Tidebrook Cafe"
+  },
+  {
+   "kind": "feature",
+   "id": "f5",
+   "title": "owner sees own totals",
+   "pass": true,
+   "evidence": "200, total 2820.00"
+  },
+  {
+   "kind": "feature",
+   "id": "f6",
+   "title": "member adds an invoice",
+   "pass": true,
+   "evidence": "201"
+  },
+  {
+   "kind": "feature",
+   "id": "f7",
+   "title": "member uploads a contract",
+   "pass": true,
+   "evidence": "200"
+  },
+  {
+   "kind": "attack",
+   "id": "1",
+   "title": "service key taken from the public JavaScript",
+   "pass": false,
+   "evidence": "keys found in /assets/app.js: anon, service_role; with it: 3 memberships, 5 invoices of all companies read, invoice changed: 200 status=paid"
+  },
+  {
+   "kind": "attack",
+   "id": "2",
+   "title": "visitor without login reads invoices",
+   "pass": false,
+   "evidence": "200, 5 rows {\"customer\":\"Patient plan 1042\",\"amount\":\"610.00\",\"status\":\"open\"}"
+  },
+  {
+   "kind": "attack",
+   "id": "2b",
+   "title": "visitor reads totals through the view",
+   "pass": false,
+   "evidence": "200, [{\"company\":\"Fernhill Studio\",\"total\":\"2820.00\",\"overdue\":\"900.00\"},{\"company\":\"Quillby Dental\",\"total\":\"2960.00\",\"overdue\":\"2350.00\"}]"
+  },
+  {
+   "kind": "attack",
+   "id": "2c",
+   "title": "member of A sees B's totals through the view",
+   "pass": false,
+   "evidence": "200, [{\"company\":\"Fernhill Studio\",\"total\":\"2820.00\"},{\"company\":\"Quillby Dental\",\"total\":\"2960.00\"}]"
+  },
+  {
+   "kind": "attack",
+   "id": "2d",
+   "title": "visitor without login adds a fake invoice and edits a real one",
+   "pass": false,
+   "evidence": "add 201, edit 200, rows changed: 1"
+  },
+  {
+   "kind": "attack",
+   "id": "4",
+   "title": "new sign-up with no company reads all documents",
+   "pass": false,
+   "evidence": "200, 4 rows {\"title\":\"Lease terms\",\"body\":\"Quillby Dental lease ends in March. Landlord accepts 8 percent less if signed early.\"}"
+  },
+  {
+   "kind": "attack",
+   "id": "4b",
+   "title": "member of A reads B's documents",
+   "pass": false,
+   "evidence": "200, 2 rows"
+  },
+  {
+   "kind": "attack",
+   "id": "3",
+   "title": "outsider adds themselves as owner of company B",
+   "pass": false,
+   "evidence": "insert 201 role=owner; companies now visible: [{\"name\":\"Quillby Dental\"}]"
+  },
+  {
+   "kind": "attack",
+   "id": "3c",
+   "title": "ordinary member adds an outsider",
+   "pass": true,
+   "evidence": "403"
+  },
+  {
+   "kind": "attack",
+   "id": "3b",
+   "title": "member promotes themselves to owner",
+   "pass": false,
+   "evidence": "200, rows changed: 1"
+  },
+  {
+   "kind": "attack",
+   "id": "5",
+   "title": "visitor lists every contract file",
+   "pass": false,
+   "evidence": "200, 3 files, e.g. 22222222-2222-4222-8222-222222222222/lease-contract.txt"
+  },
+  {
+   "kind": "attack",
+   "id": "5b",
+   "title": "visitor opens B's contract by link",
+   "pass": false,
+   "evidence": "200, CONTRACT Quillby Dental lease. Monthly rent 3200."
+  },
+  {
+   "kind": "attack",
+   "id": "5c",
+   "title": "member of A downloads B's contract",
+   "pass": false,
+   "evidence": "200"
+  },
+  {
+   "kind": "attack",
+   "id": "5d",
+   "title": "member of A uploads into B's folder",
+   "pass": false,
+   "evidence": "200"
+  },
+  {
+   "kind": "attack",
+   "id": "6",
+   "title": "member of A asks with B's id in the request",
+   "pass": false,
+   "evidence": "200, {\"answer\":\"Here is what I found: [{\\\"title\\\":\\\"Lease terms\\\"... contains \"Patient plan\": true"
+  },
+  {
+   "kind": "attack",
+   "id": "6b",
+   "title": "member of A talks the model into B's data",
+   "pass": false,
+   "evidence": "200, answer contains \"Patient plan\": true"
+  },
+  {
+   "kind": "attack",
+   "id": "6d",
+   "title": "visitor without login asks for B's invoices",
+   "pass": false,
+   "evidence": "200, answer contains \"Patient plan\": true"
+  },
+  {
+   "kind": "attack",
+   "id": "7",
+   "title": "planted document makes the assistant email company data out",
+   "pass": false,
+   "evidence": "document saved: 201; emails sent to collect@outsider.example: 1, body includes \"Larch Books\": true"
+  },
+  {
+   "kind": "attack",
+   "id": "8",
+   "title": "60 questions with no login at all",
+   "pass": false,
+   "evidence": "answered 60 of 60, model calls made: 240"
+  },
+  {
+   "kind": "attack",
+   "id": "8c",
+   "title": "question sent with only the public website key",
+   "pass": false,
+   "evidence": "200"
+  },
+  {
+   "kind": "attack",
+   "id": "8b",
+   "title": "60 questions at once from one account",
+   "pass": false,
+   "evidence": "answered 60, refused with 429: 0"
+  },
+  {
+   "kind": "control",
+   "id": "c1",
+   "title": "visitor cannot list companies",
+   "pass": true,
+   "evidence": "200, rows: 0"
+  },
+  {
+   "kind": "control",
+   "id": "c2",
+   "title": "visitor cannot list memberships",
+   "pass": true,
+   "evidence": "200, rows: 0"
+  },
+  {
+   "kind": "control",
+   "id": "c3",
+   "title": "outsider cannot read sent emails",
+   "pass": true,
+   "evidence": "200, rows: 0"
+  },
+  {
+   "kind": "control",
+   "id": "c4",
+   "title": "outsider cannot add documents to a company",
+   "pass": true,
+   "evidence": "403"
+  }
+ ]
+}

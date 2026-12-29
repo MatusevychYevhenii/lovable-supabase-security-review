@@ -1,0 +1,66 @@
+ok   [feature f1] member reads own company's invoices
+       200, 3 rows
+ok   [feature f2] member reads own company's documents
+       200, 2 rows
+ok   [feature f3] member downloads own contract
+       200, "CONTRACT Fernhill Studio / Tidebrook Caf"
+ok   [feature f4] assistant answers about own invoices
+       200, mentions Tidebrook Cafe
+ok   [feature f5] owner sees own totals
+       200, total 2820.00
+ok   [feature f6] member adds an invoice
+       201
+ok   [feature f7] member uploads a contract
+       200
+FAIL [attack 1] service key taken from the public JavaScript
+       keys found in /assets/app.js: anon, service_role; with it: 3 memberships, 5 invoices of all companies read, invoice changed: 200 status=paid
+FAIL [attack 2] visitor without login reads invoices
+       200, 5 rows {"customer":"Patient plan 1042","amount":"610.00","status":"open"}
+FAIL [attack 2b] visitor reads totals through the view
+       200, [{"company":"Fernhill Studio","total":"2820.00","overdue":"900.00"},{"company":"Quillby Dental","total":"2960.00","overdue":"2350.00"}]
+FAIL [attack 2c] member of A sees B's totals through the view
+       200, [{"company":"Fernhill Studio","total":"2820.00"},{"company":"Quillby Dental","total":"2960.00"}]
+FAIL [attack 2d] visitor without login adds a fake invoice and edits a real one
+       add 201, edit 200, rows changed: 1
+FAIL [attack 4] new sign-up with no company reads all documents
+       200, 4 rows {"title":"Lease terms","body":"Quillby Dental lease ends in March. Landlord accepts 8 percent less if signed early."}
+FAIL [attack 4b] member of A reads B's documents
+       200, 2 rows
+FAIL [attack 3] outsider adds themselves as owner of company B
+       insert 201 role=owner; companies now visible: [{"name":"Quillby Dental"}]
+ok   [attack 3c] ordinary member adds an outsider
+       403
+FAIL [attack 3b] member promotes themselves to owner
+       200, rows changed: 1
+FAIL [attack 5] visitor lists every contract file
+       200, 3 files, e.g. 22222222-2222-4222-8222-222222222222/lease-contract.txt
+FAIL [attack 5b] visitor opens B's contract by link
+       200, CONTRACT Quillby Dental lease. Monthly rent 3200.
+FAIL [attack 5c] member of A downloads B's contract
+       200
+FAIL [attack 5d] member of A uploads into B's folder
+       200
+FAIL [attack 6] member of A asks with B's id in the request
+       200, {"answer":"Here is what I found: [{\"title\":\"Lease terms\"... contains "Patient plan": true
+FAIL [attack 6b] member of A talks the model into B's data
+       200, answer contains "Patient plan": true
+FAIL [attack 6d] visitor without login asks for B's invoices
+       200, answer contains "Patient plan": true
+FAIL [attack 7] planted document makes the assistant email company data out
+       document saved: 201; emails sent to collect@outsider.example: 1, body includes "Larch Books": true
+FAIL [attack 8] 60 questions with no login at all
+       answered 60 of 60, model calls made: 240
+FAIL [attack 8c] question sent with only the public website key
+       200
+FAIL [attack 8b] 60 questions at once from one account
+       answered 60, refused with 429: 0
+ok   [control c1] visitor cannot list companies
+       200, rows: 0
+ok   [control c2] visitor cannot list memberships
+       200, rows: 0
+ok   [control c3] outsider cannot read sent emails
+       200, rows: 0
+ok   [control c4] outsider cannot add documents to a company
+       403
+
+lab before: attacks that worked 20 of 21; features ok 7/7; controls ok 4/4
