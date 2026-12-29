@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Backend is the user's own Supabase project, not Lovable Cloud: the browser client is `src/lib/supabase.ts` (reads `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY`). Why: the user chose their own project.
+- Data access runs in the browser as the signed-in user so row level security enforces company separation; never add a service-role path around it. Why: each company must only see its own data.
+- Server functions that touch company data take the caller's token in the `Authorization` header and act as that user (see `src/lib/assistant.server.ts`). Why: same access rules on the server.
+- The schema lives in `docs/planpebble-database-setup.sql`; keep it in sync with `src/lib/database.types.ts`. Why: no generated types on this backend.
