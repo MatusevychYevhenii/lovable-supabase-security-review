@@ -39,3 +39,4 @@ use the editor.
 - The assistant can only draft emails (`email_drafts`). A signed-in person sends with `send_email_draft`; nothing else writes `sent_emails`. Why: a document can carry instructions for the model, so the model must not be able to send.
 - The assistant takes a slot with `take_assistant_slot()` before every model call and stops when it returns false. Why: one person must not be able to run up the AI bill.
 - With `ANTHROPIC_API_KEY` in the server's secrets the assistant calls the Anthropic API, otherwise Lovable's gateway. The key stays server-side: never in browser code, logs or this repository.
+- The Anthropic call is plain `fetch` in `src/lib/anthropic-messages.ts`; do not add an SDK for it. Why: the assistant must not add packages to the app, and the file has its own tests.

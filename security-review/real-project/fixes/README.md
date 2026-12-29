@@ -26,6 +26,8 @@ Not changed, on purpose: any member can delete the company's documents. In a sha
 
 `0002_hardening.sql`. Tested on the real project before applying: `../db-check-after.sql` runs it inside every test case and rolls it back. Results in `../results/after.txt`.
 
+`0003_assistant_daily_limit.sql` adds what 0002 missed: 20 questions a minute is still 28,800 a day from one account. It sets 200 a day per person and 1,000 a day for the whole project, and counts one person's parallel requests one at a time. Status: written and tested on a local database (seven cases: the minute limit, both daily limits, old usage dropped, no signed-in person). Not applied to the demo project yet.
+
 Supabase's Security Advisor will still warn that signed-in users can call the app's functions. That is how the app talks to the database. Each function checks the caller itself, and the tests call each one as a visitor, an outsider and a member.
 
 ## App code that changed with it
@@ -37,6 +39,7 @@ The migration and the app change go together. With only the migration, "Add team
 | `src/components/company/TeamTab.tsx` | "Invite teammate" with the same message for every address; open invitations with Cancel for the owner; "Leave" for a member |
 | `src/routes/_authenticated/dashboard.tsx` | "You are invited to ..." with Accept and Decline |
 | `src/lib/assistant.server.ts` | Takes a slot before every model call; the tool is `draft_email` and writes `email_drafts`; optional Anthropic model through a server-side key |
+| `src/lib/anthropic-messages.ts` | The call to the Anthropic API over plain HTTPS, with no added package; tests in `src/test/anthropic-messages.test.ts` |
 | `src/lib/assistant-context.ts` | The instructions say the assistant drafts and cannot send |
 | `src/components/company/SentEmailsTab.tsx` | Your drafts with Send and Discard above the Sent list |
 | `src/lib/database.types.ts`, `src/lib/queries.ts` | The new tables, functions and queries |
