@@ -82,6 +82,46 @@ export const membersQuery = (companyId: string) =>
     },
   });
 
+/** Open invitations of a company. The database shows them to the owner only. */
+export const invitesQuery = (companyId: string) =>
+  queryOptions({
+    queryKey: ["invites", companyId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("company_invites")
+        .select("company_id, email, created_at")
+        .eq("company_id", companyId)
+        .order("created_at");
+      if (error) throw new Error(error.message);
+      return data;
+    },
+  });
+
+/** Invitations addressed to the signed-in person's confirmed email. */
+export const myInvitationsQuery = queryOptions({
+  queryKey: ["my-invitations"],
+  queryFn: async () => {
+    const { data, error } = await supabase.rpc("my_invitations");
+    if (error) throw new Error(error.message);
+    return data;
+  },
+});
+
+/** The signed-in person's own email drafts for a company. */
+export const emailDraftsQuery = (companyId: string) =>
+  queryOptions({
+    queryKey: ["email-drafts", companyId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("email_drafts")
+        .select("id, company_id, to_email, subject, body, created_at")
+        .eq("company_id", companyId)
+        .order("created_at", { ascending: false });
+      if (error) throw new Error(error.message);
+      return data;
+    },
+  });
+
 export const sentEmailsQuery = (companyId: string) =>
   queryOptions({
     queryKey: ["sent-emails", companyId],

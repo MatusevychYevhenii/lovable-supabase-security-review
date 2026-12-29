@@ -36,7 +36,7 @@ The AI builder got the main thing right: one company could not reach another com
 - A member could rewrite who created a document.
 - Deleting a company left its contract files in storage with nobody able to see or remove them.
 - Visitors without an account held every right on every table. Only the row rules stood between them and the data.
-- From the code: the assistant saves an email as sent without a person confirming it, and has no usage limit.
+- From the code: the assistant saved an email as sent without a person confirming it, and had no usage limit.
 
 **What a finding looks like**
 
@@ -54,7 +54,7 @@ Full lists: [before](security-review/real-project/results/before.txt), [after](s
 
 - The checks ran inside the database, acting as each kind of user. The same attacks over the public web address, and the login itself, are not tested yet.
 - The AI assistant is not tested with a live model yet. Its two findings come from reading its code.
-- The database fixes are applied to the project. The app's screens for invitations and email drafts are not updated yet, see [the list](security-review/real-project/fixes/README.md).
+- The database fixes are applied to the project, and the app's code is changed to match (invitations, email drafts, the assistant's limit), see [the list](security-review/real-project/fixes/README.md). The new screens have not been clicked through in a browser yet.
 - One thing was left as it is on purpose: any member can delete the company's documents. That is the owner's decision.
 - A review covers the agreed scope. It is not a promise that nothing else is wrong.
 

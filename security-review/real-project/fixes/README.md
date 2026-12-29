@@ -28,16 +28,25 @@ Not changed, on purpose: any member can delete the company's documents. In a sha
 
 Supabase's Security Advisor will still warn that signed-in users can call the app's functions. That is how the app talks to the database. Each function checks the caller itself, and the tests call each one as a visitor, an outsider and a member.
 
-## App code that has to change with it
+## App code that changed with it
 
-Apply the migration and these together. With only the migration, "Add teammate" still works but shows nothing, and the assistant's emails are refused.
+The migration and the app change go together. With only the migration, "Add teammate" would save an invitation nobody sees, and the assistant's emails would be refused.
 
-1. Team tab: show open invitations to the owner, with Cancel. Show "You are invited to ..." to the invited person, with Accept and Decline (`my_invitations`, `accept_invitation`, `decline_invitation`). Add "Leave company" for members (`leave_company`).
-2. Team tab: after "Add teammate", say "Invitation saved" for every address. Do not show whether the address has an account.
-3. Assistant, server side: call `take_assistant_slot()` first and stop with "Too many questions, try again in a minute" when it returns false.
-4. Assistant, server side: the email tool inserts into `email_drafts`, not `sent_emails`. Rename it so the model does not claim an email was sent.
-5. Assistant panel: show drafts with Send and Discard. Send calls `send_email_draft(id)`.
-6. Company settings: before deleting a company, delete its files through the storage API, then the company.
+| Where | Change |
+|---|---|
+| `src/components/company/TeamTab.tsx` | "Invite teammate" with the same message for every address; open invitations with Cancel for the owner; "Leave" for a member |
+| `src/routes/_authenticated/dashboard.tsx` | "You are invited to ..." with Accept and Decline |
+| `src/lib/assistant.server.ts` | Takes a slot before every model call; the tool is `draft_email` and writes `email_drafts`; optional Anthropic model through a server-side key |
+| `src/lib/assistant-context.ts` | The instructions say the assistant drafts and cannot send |
+| `src/components/company/SentEmailsTab.tsx` | Your drafts with Send and Discard above the Sent list |
+| `src/lib/database.types.ts`, `src/lib/queries.ts` | The new tables, functions and queries |
+
+The app has no "delete company" screen, so the rule about contract files is enforced by the database alone.
+
+## Checks beyond the database
+
+- `../http-check.ts` asks the same questions over the public API with the test users signed in, including the file checks that cannot run in SQL.
+- `../assistant-check.ts` plants instructions in a document and in an invoice and counts how often a live model drafts an email nobody asked for.
 
 ## Settings to check in the Supabase dashboard
 

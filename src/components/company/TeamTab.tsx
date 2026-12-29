@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -7,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { membersQuery } from "@/lib/queries";
+import { invitesQuery, membersQuery } from "@/lib/queries";
 import { supabase } from "@/lib/supabase";
 
 import { ListState } from "./ListState";
@@ -18,8 +19,16 @@ export function TeamTab({ companyId, userId }: { companyId: string; userId: stri
   const queryClient = useQueryClient();
   const members = useQuery(membersQuery(companyId));
   const [email, setEmail] = useState("");
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["members", companyId] });
+  const navigate = useNavigate();
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["members", companyId] }),
+      queryClient.invalidateQueries({ queryKey: ["invites", companyId] }),
+    ]);
   const isOwner = members.data?.some((m) => m.user_id === userId && m.role === "owner") ?? false;
+  const isMember = members.data?.some((m) => m.user_id === userId && m.role === "member") ?? false;
+  // The database shows open invitations to the owner only, so only the owner asks for them.
+  const invites = useQuery({ ...invitesQuery(companyId), enabled: isOwner });
 
   const add = useMutation({
     mutationFn: async (address: string) => {
@@ -31,7 +40,8 @@ export function TeamTab({ companyId, userId }: { companyId: string; userId: stri
     },
     onSuccess: async () => {
       setEmail("");
-      toast.success("Teammate added.");
+      // The same message for every address: the app must not reveal who has an account.
+      toast.success("Invitation saved. They will see it when they sign in with this address.");
       await refresh();
     },
     onError: (error) => toast.error(error.message),
@@ -47,6 +57,35 @@ export function TeamTab({ companyId, userId }: { companyId: string; userId: stri
       if (error) throw new Error(error.message);
     },
     onSuccess: refresh,
+    onError: (error) => toast.error(error.message),
+  });
+
+  const cancelInvite = useMutation({
+    mutationFn: async (address: string) => {
+      const { error } = await supabase
+        .from("company_invites")
+        .delete()
+        .eq("company_id", companyId)
+        .eq("email", address);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: refresh,
+    onError: (error) => toast.error(error.message),
+  });
+
+  const leave = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc("leave_company", { _company_id: companyId });
+      if (error) throw new Error(error.message);
+      if (data !== true) throw new Error("You couldn't leave this company.");
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["companies"] }),
+        queryClient.invalidateQueries({ queryKey: ["invoices"] }),
+      ]);
+      await navigate({ to: "/dashboard" });
+    },
     onError: (error) => toast.error(error.message),
   });
 
@@ -77,16 +116,40 @@ export function TeamTab({ companyId, userId }: { companyId: string; userId: stri
             />
           </div>
           <Button type="submit" disabled={add.isPending}>
-            {add.isPending ? "Adding…" : "Add teammate"}
+            {add.isPending ? "Inviting…" : "Invite teammate"}
           </Button>
           <p className="w-full text-xs text-muted-foreground">
-            They need to have signed up to PlanPebble with this email first.
+            They join after they sign in with this email and accept the invitation.
           </p>
         </form>
       ) : (
         !members.isPending && (
           <p className="text-sm text-muted-foreground">Only the owner can add teammates.</p>
         )
+      )}
+
+      {isOwner && invites.data && invites.data.length > 0 && (
+        <section aria-label="Open invitations">
+          <h3 className="text-sm font-medium text-foreground">Open invitations</h3>
+          <ul className="mt-2 divide-y rounded-lg border border-dashed bg-card">
+            {invites.data.map((invite) => (
+              <li
+                key={invite.email}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3"
+              >
+                <p className="truncate text-sm text-foreground">{invite.email}</p>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={cancelInvite.isPending}
+                  onClick={() => cancelInvite.mutate(invite.email)}
+                >
+                  Cancel
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <ListState
@@ -109,6 +172,16 @@ export function TeamTab({ companyId, userId }: { companyId: string; userId: stri
                 <Badge variant={member.role === "owner" ? "default" : "secondary"}>
                   {member.role === "owner" ? "Owner" : "Teammate"}
                 </Badge>
+                {isMember && member.user_id === userId && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={leave.isPending}
+                    onClick={() => leave.mutate()}
+                  >
+                    Leave
+                  </Button>
+                )}
                 {isOwner && member.user_id !== userId && (
                   <Button
                     variant="ghost"

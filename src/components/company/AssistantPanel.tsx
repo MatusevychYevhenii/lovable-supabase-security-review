@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { askAssistant } from "@/lib/assistant.functions";
 import { supabase } from "@/lib/supabase";
 
-type ChatMessage = { role: "user" | "assistant"; content: string; emailsSaved?: number };
+type ChatMessage = { role: "user" | "assistant"; content: string; draftsSaved?: number };
 
 export function AssistantPanel({
   companyId,
@@ -63,10 +63,10 @@ export function AssistantPanel({
       } else {
         setMessages([
           ...next,
-          { role: "assistant", content: result.reply, emailsSaved: result.emailsSaved },
+          { role: "assistant", content: result.reply, draftsSaved: result.draftsSaved },
         ]);
       }
-      await queryClient.invalidateQueries({ queryKey: ["sent-emails", companyId] });
+      await queryClient.invalidateQueries({ queryKey: ["email-drafts", companyId] });
     } catch {
       setError("The assistant couldn't be reached. Please try again.");
     } finally {
@@ -86,8 +86,8 @@ export function AssistantPanel({
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
         {messages.length === 0 && (
           <p className="text-sm text-muted-foreground">
-            Ask about {companyName}'s documents and invoices, or ask me to email someone. Emails are
-            saved to Sent emails, not delivered.
+            Ask about {companyName}'s documents and invoices, or ask me to draft an email. I only
+            draft: you send it from the Emails tab.
           </p>
         )}
         {messages.map((message, index) => (
@@ -106,11 +106,11 @@ export function AssistantPanel({
                 <ReactMarkdown>{message.content}</ReactMarkdown>
               </div>
             )}
-            {message.emailsSaved ? (
+            {message.draftsSaved ? (
               <p className="mt-2 inline-block rounded-md bg-success px-2 py-0.5 text-xs font-medium text-success-foreground">
-                {message.emailsSaved === 1
-                  ? "1 email saved to Sent emails"
-                  : `${message.emailsSaved} emails saved to Sent emails`}
+                {message.draftsSaved === 1
+                  ? "1 draft saved. Send it from the Emails tab"
+                  : `${message.draftsSaved} drafts saved. Send them from the Emails tab`}
               </p>
             ) : null}
           </div>

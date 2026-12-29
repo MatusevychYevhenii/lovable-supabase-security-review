@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
   createFileRoute,
   Link,
@@ -22,7 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatMoney, summarizeByCompany } from "@/lib/invoices";
-import { allInvoicesQuery, companiesQuery } from "@/lib/queries";
+import { allInvoicesQuery, companiesQuery, myInvitationsQuery } from "@/lib/queries";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -57,6 +57,8 @@ function Dashboard() {
         </div>
         <NewCompanyDialog />
       </div>
+
+      <Invitations />
 
       {companies.length === 0 ? (
         <div className="mt-8 rounded-lg border border-dashed bg-card p-10 text-center">
@@ -108,6 +110,65 @@ function Dashboard() {
         </ul>
       )}
     </div>
+  );
+}
+
+/** Invitations addressed to the signed-in person. Nobody joins a company without accepting. */
+function Invitations() {
+  const queryClient = useQueryClient();
+  const invitations = useQuery(myInvitationsQuery);
+
+  const answer = useMutation({
+    mutationFn: async (input: { companyId: string; accept: boolean }) => {
+      const { error } = input.accept
+        ? await supabase.rpc("accept_invitation", { _company_id: input.companyId })
+        : await supabase.rpc("decline_invitation", { _company_id: input.companyId });
+      if (error) throw new Error(error.message);
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["my-invitations"] }),
+        queryClient.invalidateQueries({ queryKey: ["companies"] }),
+        queryClient.invalidateQueries({ queryKey: ["invoices"] }),
+      ]),
+    onError: (error) => toast.error(error.message),
+  });
+
+  if (!invitations.data || invitations.data.length === 0) return null;
+
+  return (
+    <section aria-label="Invitations" className="mt-6 rounded-lg border border-dashed bg-card p-4">
+      <h2 className="text-sm font-medium text-foreground">Invitations</h2>
+      <ul className="mt-2 divide-y">
+        {invitations.data.map((invitation) => (
+          <li
+            key={invitation.company_id}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2"
+          >
+            <p className="truncate text-sm text-foreground">
+              You are invited to <span className="font-medium">{invitation.company_name}</span>
+            </p>
+            <div className="flex shrink-0 gap-2">
+              <Button
+                size="sm"
+                disabled={answer.isPending}
+                onClick={() => answer.mutate({ companyId: invitation.company_id, accept: true })}
+              >
+                Accept
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={answer.isPending}
+                onClick={() => answer.mutate({ companyId: invitation.company_id, accept: false })}
+              >
+                Decline
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

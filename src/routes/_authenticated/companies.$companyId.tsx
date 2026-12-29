@@ -78,7 +78,7 @@ function CompanyPage() {
             <TabsTrigger value="invoices">Invoices</TabsTrigger>
             <TabsTrigger value="contracts">Contracts</TabsTrigger>
             <TabsTrigger value="team">Team</TabsTrigger>
-            <TabsTrigger value="emails">Sent emails</TabsTrigger>
+            <TabsTrigger value="emails">Emails</TabsTrigger>
           </TabsList>
           <TabsContent value="documents" className="mt-4">
             <DocumentsTab companyId={companyId} userId={user.id} />
@@ -93,7 +93,7 @@ function CompanyPage() {
             <TeamTab companyId={companyId} userId={user.id} />
           </TabsContent>
           <TabsContent value="emails" className="mt-4">
-            <SentEmailsTab companyId={companyId} />
+            <SentEmailsTab companyId={companyId} userId={user.id} />
           </TabsContent>
         </Tabs>
         <AssistantPanel key={companyId} companyId={companyId} companyName={company.name} />

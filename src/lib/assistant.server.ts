@@ -1,3 +1,4 @@
+import Anthropic from "@anthropic-ai/sdk";
 import { GatewayError, streamResponse, type ResponsesInputItem } from "@lovable.dev/ai-gateway";
 import { createClient } from "@supabase/supabase-js";
 import { getRequestHeader } from "@tanstack/react-start/server";
@@ -8,7 +9,7 @@ import type { Database } from "./database.types";
 
 export type AssistantMessage = { role: "user" | "assistant"; content: string };
 export type AssistantResult =
-  { ok: true; reply: string; emailsSaved: number } | { ok: false; error: string };
+  { ok: true; reply: string; draftsSaved: number } | { ok: false; error: string };
 
 const emailArgs = z.object({
   to: z.string().trim().email().max(320),
@@ -19,14 +20,137 @@ export type EmailDraft = z.infer<typeof emailArgs>;
 
 const MAX_STEPS = 5;
 
-/** Runs the model, letting it call send_email; saveEmail stores each email and reports success. */
+const DRAFT_TOOL_DESCRIPTION =
+  "Save a draft email for the user to review. Nothing is sent: the user presses Send. Use only when the user asks to email someone.";
+
+type SaveDraft = (email: EmailDraft) => Promise<boolean>;
+
+/** Checks the model's arguments and stores the draft. Shared by both model providers. */
+async function handleDraftCall(
+  raw: unknown,
+  saveDraft: SaveDraft,
+): Promise<{ output: string; saved: boolean }> {
+  const parsed = emailArgs.safeParse(raw);
+  if (!parsed.success) {
+    return {
+      output: "Not saved: the recipient must be a valid email address, with a subject and body.",
+      saved: false,
+    };
+  }
+  if (await saveDraft(parsed.data)) {
+    return {
+      output: "Saved as a draft. It is not sent. The user sends it from the Emails tab.",
+      saved: true,
+    };
+  }
+  return { output: "Not saved: the draft could not be stored.", saved: false };
+}
+
+// Used when ANTHROPIC_API_KEY is set in the server's environment. The key is read there only:
+// it is never sent to the browser, logged or stored in this repository.
+const ANTHROPIC_MODEL = "claude-haiku-5-5";
+const ANTHROPIC_MAX_OUTPUT_TOKENS = 1024;
+
+const ANTHROPIC_DRAFT_TOOL: Anthropic.Tool = {
+  name: "draft_email",
+  description: DRAFT_TOOL_DESCRIPTION,
+  strict: true,
+  input_schema: {
+    type: "object",
+    properties: {
+      to: { type: "string", description: "Recipient email address" },
+      subject: { type: "string" },
+      body: { type: "string", description: "Plain text email body" },
+    },
+    required: ["to", "subject", "body"],
+    additionalProperties: false,
+  },
+};
+
+/** The same loop as runAssistantLoop, against the Anthropic API. */
+export async function runAnthropicLoop(
+  apiKey: string,
+  instructions: string,
+  messages: readonly AssistantMessage[],
+  saveDraft: SaveDraft,
+): Promise<AssistantResult> {
+  const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 60_000 });
+  const history: Anthropic.MessageParam[] = messages.map((m) => ({
+    role: m.role,
+    content: m.content,
+  }));
+  let draftsSaved = 0;
+
+  try {
+    for (let step = 0; step < MAX_STEPS; step++) {
+      const response = await client.messages.create({
+        model: ANTHROPIC_MODEL,
+        max_tokens: ANTHROPIC_MAX_OUTPUT_TOKENS,
+        thinking: { type: "disabled" },
+        system: instructions,
+        messages: history,
+        tools: [ANTHROPIC_DRAFT_TOOL],
+      });
+      if (response.stop_reason === "refusal") {
+        return { ok: false, error: "The assistant declined to answer that." };
+      }
+      const text = response.content
+        .filter((block): block is Anthropic.TextBlock => block.type === "text")
+        .map((block) => block.text)
+        .join("");
+      if (response.stop_reason !== "tool_use") {
+        return { ok: true, reply: text.trim() || "Done.", draftsSaved };
+      }
+
+      history.push({ role: "assistant", content: response.content });
+      const results: Anthropic.ToolResultBlockParam[] = [];
+      for (const block of response.content) {
+        if (block.type !== "tool_use") continue;
+        const result =
+          block.name === "draft_email"
+            ? await handleDraftCall(block.input, saveDraft)
+            : { output: "Unknown tool.", saved: false };
+        if (result.saved) draftsSaved += 1;
+        results.push({
+          type: "tool_result",
+          tool_use_id: block.id,
+          content: result.output,
+          is_error: !result.saved,
+        });
+      }
+      history.push({ role: "user", content: results });
+    }
+    return {
+      ok: true,
+      reply: "I stopped after several steps. Check the drafts in the Emails tab to see what was saved.",
+      draftsSaved,
+    };
+  } catch (error) {
+    const saved = draftsSaved > 0 ? " Drafts saved so far are in the Emails tab." : "";
+    if (error instanceof Anthropic.RateLimitError) {
+      return { ok: false, error: `The assistant is busy. Please try again in a moment.${saved}` };
+    }
+    if (error instanceof Anthropic.APIError) {
+      // Status only: the error text can echo parts of the request.
+      console.error("assistant model error", error.status);
+      return { ok: false, error: `The assistant couldn't answer. Please try again.${saved}` };
+    }
+    throw error;
+  }
+}
+
+/**
+ * Runs the model, letting it call draft_email; saveDraft stores each draft and reports success.
+ * The model can only draft. A signed-in person sends, so a document that carries instructions
+ * for the model cannot make anything go out.
+ */
 export async function runAssistantLoop(
   instructions: string,
   messages: readonly AssistantMessage[],
-  saveEmail: (email: EmailDraft) => Promise<boolean>,
+  saveDraft: SaveDraft,
 ): Promise<AssistantResult> {
   const input: ResponsesInputItem[] = messages.map((m) => ({ role: m.role, content: m.content }));
-  let emailsSaved = 0;
+  let draftsSaved = 0;
 
   try {
     for (let step = 0; step < MAX_STEPS; step++) {
@@ -37,9 +161,8 @@ export async function runAssistantLoop(
         tools: [
           {
             type: "function",
-            name: "send_email",
-            description:
-              "Save an email to the company's Sent emails list. Use only when the user asks to email someone.",
+            name: "draft_email",
+            description: DRAFT_TOOL_DESCRIPTION,
             strict: true,
             parameters: {
               type: "object",
@@ -75,28 +198,21 @@ export async function runAssistantLoop(
         return { ok: false, error: "The assistant didn't finish its answer. Please try again." };
       }
       if (calls.length === 0) {
-        return { ok: true, reply: text.trim() || "Done.", emailsSaved };
+        return { ok: true, reply: text.trim() || "Done.", draftsSaved };
       }
 
       for (const call of calls) {
         let output = "Unknown tool.";
-        if (call.name === "send_email") {
+        if (call.name === "draft_email") {
           let raw: unknown = null;
           try {
             raw = JSON.parse(call.arguments);
           } catch {
             raw = null;
           }
-          const parsed = emailArgs.safeParse(raw);
-          if (!parsed.success) {
-            output =
-              "Not saved: the recipient must be a valid email address, with a subject and body.";
-          } else if (await saveEmail(parsed.data)) {
-            emailsSaved += 1;
-            output = "Saved to the Sent emails list. No real email was delivered.";
-          } else {
-            output = "Not saved: the Sent emails list could not be updated.";
-          }
+          const result = await handleDraftCall(raw, saveDraft);
+          if (result.saved) draftsSaved += 1;
+          output = result.output;
         }
         input.push({
           type: "function_call",
@@ -109,13 +225,13 @@ export async function runAssistantLoop(
     }
     return {
       ok: true,
-      reply: "I stopped after several steps. Check the Sent emails list to see what was saved.",
-      emailsSaved,
+      reply: "I stopped after several steps. Check the drafts in the Emails tab to see what was saved.",
+      draftsSaved,
     };
   } catch (error) {
     if (error instanceof GatewayError) {
       console.error("assistant gateway error", error.code, error.httpStatus, error.ids);
-      const saved = emailsSaved > 0 ? " Emails saved so far are in the Sent emails list." : "";
+      const saved = draftsSaved > 0 ? " Drafts saved so far are in the Emails tab." : "";
       if (error.code === "payment_required") {
         return { ok: false, error: `The assistant is out of AI credits right now.${saved}` };
       }
@@ -177,16 +293,31 @@ export async function runAssistant(input: {
     return { ok: false, error: "The company's data couldn't be loaded. Please try again." };
   }
 
+  // Usage limit, counted in the database per person. Checked last, so only requests that would
+  // reach the model use a slot. If the check itself fails, the model is not called.
+  const slot = await supabase.rpc("take_assistant_slot");
+  if (slot.error) {
+    console.error("take_assistant_slot failed", slot.error.code);
+    return { ok: false, error: "The assistant isn't available right now. Please try again." };
+  }
+  if (slot.data !== true) {
+    return { ok: false, error: "Too many questions in a short time. Try again in a minute." };
+  }
+
   const instructions = buildAssistantInstructions(company.name, documents.data, invoices.data);
-  return runAssistantLoop(instructions, input.messages, async (email) => {
-    const { error } = await supabase.from("sent_emails").insert({
+  const saveDraft: SaveDraft = async (email) => {
+    const { error } = await supabase.from("email_drafts").insert({
       company_id: company.id,
       to_email: email.to,
       subject: email.subject,
       body: email.body,
-      sent_by: userId,
+      created_by: userId,
     });
-    if (error) console.error("sent_emails insert failed", error.code);
+    if (error) console.error("email_drafts insert failed", error.code);
     return !error;
-  });
+  };
+
+  const anthropicKey = process.env["ANTHROPIC_API_KEY"];
+  if (anthropicKey) return runAnthropicLoop(anthropicKey, instructions, input.messages, saveDraft);
+  return runAssistantLoop(instructions, input.messages, saveDraft);
 }
