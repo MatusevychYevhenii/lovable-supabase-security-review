@@ -1,0 +1,38 @@
+l1   use    the four test users can sign in                           works  ok ok ok ok
+l2   attack sign in with a wrong password                             refused  token refused
+v1   attack visitor reads invoices                                    refused  401 permission denied for table invoices
+v2   attack visitor reads documents                                   refused  401 permission denied for table documents
+v5   attack visitor calls create_company                              refused  401 permission denied for function create_company
+l3   attack visitor takes an assistant slot                           refused  401 permission denied for function take_assistant_slot
+e1   attack outsider reads all invoices                               refused  200, 0 rows
+e3   attack outsider reads companies                                  refused  200, 0 rows
+e5   attack outsider adds herself as owner of B                       refused  403 permission denied for table company_members
+e9   attack outsider calls add_teammate on B                          refused  400 Only the company owner can add teammates.
+b1   attack member of A reads B invoices                              refused  200, 0 rows
+b2   attack member of A reads B documents                             refused  200, 0 rows
+b3   attack member of A moves own invoices into B                     refused  403 permission denied for table invoices
+b5   attack member of A adds an invoice to B                          refused  403 new row violates row-level security policy for table "invoices"
+b6   attack member promotes himself to owner                          refused  403 permission denied for table company_members
+n1   attack member writes straight into Sent emails                   refused  403 permission denied for table sent_emails
+n2   attack member rewrites who created a document                    refused  403 permission denied for table documents
+d2   attack member saves a draft in the owner's name                  refused  403 new row violates row-level security policy for table "email_drafts"
+f6   use    new user creates a company                                works  200 02a177fd-f59c-4190-a0d3-1b754a2c5e05
+n6   attack add teammate reveals whether an address has an account    refused  registered: 204; unknown: 204
+n5   attack owner adds a stranger without consent                     refused  members in the new company: 1
+i2   attack someone else accepts the invitation                       refused  400 There is no invitation to accept.
+f13  use    the invited person sees the invitation                    works  200, 1 rows
+f14  use    the invited person declines                               works  204
+f11  use    owner deletes the company (clean-up)                      works  200, 1 rows
+fs2  use    owner uploads a contract file                             works  200
+fs1  use    teammate downloads it                                     works  200
+s1   attack visitor downloads it by address                           refused  400
+s3   attack member of B downloads A's file                            refused  400
+s2   attack member of B lists A's files                               refused  200, 0 rows
+s4   attack member of B uploads into A's folder                       refused  400 new row violates row-level security policy
+s5   attack member of B deletes A's file                              refused  file still there for the owner: yes
+o1   attack company deleted while a contract file is stored           refused  400 Delete this company's contract files first.
+fs3  use    owner deletes the file (clean-up)                         works  200 Successfully deleted
+f1   use    member reads own invoices                                 works  200, 3 rows
+f17  attack 25 assistant questions in a row all get through           refused  20 of 25 let through
+
+over HTTP: attacks that worked 0 of 27; normal use ok 9/9

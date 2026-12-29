@@ -122,7 +122,8 @@ export async function runAnthropicLoop(
     }
     return {
       ok: true,
-      reply: "I stopped after several steps. Check the drafts in the Emails tab to see what was saved.",
+      reply:
+        "I stopped after several steps. Check the drafts in the Emails tab to see what was saved.",
       draftsSaved,
     };
   } catch (error) {
@@ -225,7 +226,8 @@ export async function runAssistantLoop(
     }
     return {
       ok: true,
-      reply: "I stopped after several steps. Check the drafts in the Emails tab to see what was saved.",
+      reply:
+        "I stopped after several steps. Check the drafts in the Emails tab to see what was saved.",
       draftsSaved,
     };
   } catch (error) {

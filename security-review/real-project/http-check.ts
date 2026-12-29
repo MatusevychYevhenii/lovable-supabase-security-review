@@ -128,7 +128,8 @@ if (eveCo) {
 
 // Contract files through the storage API.
 r = await call("POST", `/storage/v1/object/contracts/${FILE}`, anna, undefined, "Invented contract text for the HTTP check.");
-use("fs2", "owner uploads a contract file", r.status === 200, short(r));
+const uploaded = r.status === 200;
+use("fs2", "owner uploads a contract file", uploaded, short(r));
 r = await call("GET", `/storage/v1/object/authenticated/contracts/${FILE}`, ben);
 use("fs1", "teammate downloads it", r.status === 200, String(r.status));
 r = await call("GET", `/storage/v1/object/public/contracts/${FILE}`);
@@ -142,8 +143,11 @@ attack("s4", "member of B uploads into A's folder", r.status === 200, short(r));
 await call("DELETE", `/storage/v1/object/contracts/${FILE}`, mia);
 r = await call("GET", `/storage/v1/object/authenticated/contracts/${FILE}`, anna);
 attack("s5", "member of B deletes A's file", r.status !== 200, `file still there for the owner: ${r.status === 200 ? "yes" : "no"}`);
-r = await call("DELETE", `/rest/v1/companies?id=eq.${A}`, anna);
-attack("o1", "company deleted while a contract file is stored", r.status < 300 && rows(r) > 0, short(r));
+// Only with the file in place: without it the delete is allowed and would remove the seeded company.
+if (uploaded) {
+  r = await call("DELETE", `/rest/v1/companies?id=eq.${A}`, anna);
+  attack("o1", "company deleted while a contract file is stored", r.status < 300 && rows(r) > 0, short(r));
+}
 r = await call("DELETE", `/storage/v1/object/contracts/${FILE}`, anna);
 use("fs3", "owner deletes the file (clean-up)", r.status === 200, short(r));
 

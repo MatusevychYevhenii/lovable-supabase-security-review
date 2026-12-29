@@ -26,6 +26,8 @@ Can someone who should not see your customers' data get to it? And what else can
 | Weak spots a signed-in user could use | 10 (8 in the database, 2 in the assistant's code) | 0 (1 more left to the owner's decision) |
 | New attacks aimed at the fixes themselves | | 0 of 14 worked |
 | Everyday actions that still work | 9 of 9 | 19 of 19 |
+| Attacks repeated over the public web address, test users signed in | not run | 0 of 27 worked |
+| Everyday actions over the public web address | not run | 9 of 9 |
 
 The AI builder got the main thing right: one company could not reach another company's data. What it left open:
 
@@ -48,11 +50,11 @@ The AI builder got the main thing right: one company could not reach another com
 >
 > **Retest.** Both addresses give the same answer, and the new company has one member: its owner.
 
-Full lists: [before](security-review/real-project/results/before.txt), [after](security-review/real-project/results/after.txt), [the fixes](security-review/real-project/fixes/README.md), [launch checklist](security-review/LAUNCH-CHECKLIST.md).
+Full lists: [before](security-review/real-project/results/before.txt), [after](security-review/real-project/results/after.txt), [over the public address](security-review/real-project/results/http.txt), [the fixes](security-review/real-project/fixes/README.md), [launch checklist](security-review/LAUNCH-CHECKLIST.md).
 
 **Honest limits**
 
-- The checks ran inside the database, acting as each kind of user. The same attacks over the public web address, and the login itself, are not tested yet.
+- The before and after checks ran inside the database, acting as each kind of user. After the fixes, 27 attacks and 9 everyday actions, contract files included, also ran over the public API with the test users signed in. That run was not done on the app as generated. Of the login itself, only signing in and a wrong password were tested, not sign-up, password reset or guessing limits.
 - The AI assistant is not tested with a live model yet. Its two findings come from reading its code.
 - The database fixes are applied to the project, and the app's code is changed to match (invitations, email drafts, the assistant's limit), see [the list](security-review/real-project/fixes/README.md). The new screens have not been clicked through in a browser yet.
 - One thing was left as it is on purpose: any member can delete the company's documents. That is the owner's decision.
