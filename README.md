@@ -23,7 +23,7 @@ Can someone who should not see your customers' data get to it? And what else can
 | | As generated | After the fixes |
 |---|---|---|
 | Attempts to read or change another company's data | 0 of 34 worked | 0 of 34 worked |
-| Weak spots a signed-in user could use | 8 | 0 (1 more left to the owner's decision) |
+| Weak spots a signed-in user could use | 10 (8 in the database, 2 in the assistant's code) | 0 (1 more left to the owner's decision) |
 | New attacks aimed at the fixes themselves | | 0 of 14 worked |
 | Everyday actions that still work | 9 of 9 | 19 of 19 |
 
