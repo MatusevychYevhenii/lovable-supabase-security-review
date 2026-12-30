@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { buildAssistantInstructions } from "./assistant-context";
 import type { Database } from "./database.types";
+import { resolveSupabaseConfig } from "./supabase-config";
 
 export type AssistantMessage = { role: "user" | "assistant"; content: string };
 export type AssistantResult =
@@ -255,12 +256,12 @@ export async function runAssistant(input: {
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   if (!token) return { ok: false, error: "Please sign in again." };
 
-  const url = process.env["SUPABASE_URL"] ?? import.meta.env.VITE_SUPABASE_URL;
-  const key =
-    process.env["SUPABASE_PUBLISHABLE_KEY"] ??
-    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ??
-    import.meta.env.VITE_SUPABASE_ANON_KEY;
-  if (!url || !key) return { ok: false, error: "The backend isn't connected yet." };
+  const { url, key } = resolveSupabaseConfig({
+    url: process.env["SUPABASE_URL"] ?? import.meta.env.VITE_SUPABASE_URL,
+    publishableKey:
+      process.env["SUPABASE_PUBLISHABLE_KEY"] ?? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+    anonKey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+  });
 
   const supabase = createClient<Database>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },

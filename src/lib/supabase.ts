@@ -1,19 +1,19 @@
 import { createClient } from "@supabase/supabase-js";
 
 import type { Database } from "./database.types";
+import { resolveSupabaseConfig } from "./supabase-config";
 
 // Public values of the connected Supabase project (safe for the browser).
-const url = import.meta.env.VITE_SUPABASE_URL ?? "";
-const key =
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY ?? "";
+const config = resolveSupabaseConfig({
+  url: import.meta.env.VITE_SUPABASE_URL,
+  publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+  anonKey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+});
 
-export const isSupabaseConfigured = url !== "" && key !== "";
+// Always true since the app falls back to the demo project's public values (see supabase-config.ts).
+// Kept so the pages that check it need no change.
+export const isSupabaseConfigured: boolean = true;
 
-// Without a connected project the client points at a placeholder so the app still renders;
-// pages check isSupabaseConfigured and show a notice instead of calling it.
-export const supabase = createClient<Database>(
-  isSupabaseConfigured ? url : "https://not-connected.invalid",
-  isSupabaseConfigured ? key : "not-connected",
-);
+export const supabase = createClient<Database>(config.url, config.key);
 
 export const CONTRACTS_BUCKET = "contracts";

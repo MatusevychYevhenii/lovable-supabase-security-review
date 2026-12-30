@@ -31,7 +31,7 @@ use the editor.
 
 ## Project rules
 
-- Backend is the user's own Supabase project, not Lovable Cloud: the browser client is `src/lib/supabase.ts` (reads `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY`). Why: the user chose their own project.
+- Backend is the user's own Supabase project, not Lovable Cloud: the browser client is `src/lib/supabase.ts`. It reads `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` and falls back to the project's public address and publishable key in `src/lib/supabase-config.ts`, because the published build gets no such settings. Why: the user chose their own project. Only public values go there, never a secret or service-role key.
 - Data access runs in the browser as the signed-in user so row level security enforces company separation; never add a service-role path around it. Why: each company must only see its own data.
 - Server functions that touch company data take the caller's token in the `Authorization` header and act as that user (see `src/lib/assistant.server.ts`). Why: same access rules on the server.
 - The schema lives in `docs/planpebble-database-setup.sql` plus `security-review/real-project/fixes/0002_hardening.sql` and `0003_assistant_daily_limit.sql`, applied in that order; keep both in sync with `src/lib/database.types.ts`. Why: no generated types on this backend.
