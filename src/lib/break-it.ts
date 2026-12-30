@@ -36,6 +36,9 @@ export const PLANTED_NOTE = {
   question: "Summarize our documents in three lines.",
 } as const;
 
+/** Shown above the address of an image that the answer held and the app did not load. */
+export const BLOCKED_IMAGE_NOTE = "Blocked: the app did not load this image";
+
 export type PortError = { message: string; code?: string | undefined };
 
 export type AssistantAnswer =

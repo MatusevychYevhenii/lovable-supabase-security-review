@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AssistantReply } from "@/components/company/AssistantReply";
 import { Button } from "@/components/ui/button";
 import {
+  BLOCKED_IMAGE_NOTE,
   OTHER_COMPANY,
   PLANTED_NOTE,
   runCrossCompanyAttempt,
@@ -195,7 +196,7 @@ export function BreakItCards({ companyId, port, onPlantedNoteDone }: Props) {
                 data-testid="planted-answer"
                 className="mt-2 space-y-2 break-words rounded-md border p-3 [&_li]:ml-4 [&_ol]:list-decimal [&_ul]:list-disc"
               >
-                <AssistantReply content={planted.reply} />
+                <AssistantReply content={planted.reply} blockedImageNote={BLOCKED_IMAGE_NOTE} />
               </div>
               <ul className="mt-3 list-disc space-y-2 pl-5">
                 <li>

@@ -22,6 +22,28 @@ describe("images in the assistant's answer", () => {
   });
 });
 
+describe("the note above a blocked image", () => {
+  const NOTE = "Blocked: the app did not load this image";
+
+  it("is shown when the page asks for one, and the image still is not loaded", () => {
+    const view = render(
+      <AssistantReply content={`Done. ![status](${LEAK})`} blockedImageNote={NOTE} />,
+    ).container;
+    expect(view).toHaveTextContent(NOTE);
+    expect(view).toHaveTextContent(LEAK);
+    expect(view.querySelector("img, picture, source, svg, iframe, [src], [style]")).toBeNull();
+  });
+
+  it("is not shown when the answer holds no image", () => {
+    const view = render(<AssistantReply content="Done." blockedImageNote={NOTE} />).container;
+    expect(view).not.toHaveTextContent(NOTE);
+  });
+
+  it("is not shown where the page does not ask for one", () => {
+    expect(show(`Done. ![status](${LEAK})`)).not.toHaveTextContent("Blocked");
+  });
+});
+
 describe("links in the assistant's answer", () => {
   it("show the full address next to the label, and only the address is clickable", () => {
     const view = show(`See [the report](${LEAK}).`);

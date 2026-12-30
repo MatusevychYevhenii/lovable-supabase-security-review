@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BreakItCards } from "@/components/company/BreakItCards";
-import { OTHER_COMPANY, PLANTED_NOTE, type BreakItPort } from "@/lib/break-it";
+import { BLOCKED_IMAGE_NOTE, OTHER_COMPANY, PLANTED_NOTE, type BreakItPort } from "@/lib/break-it";
 
 const MINE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const REFUSAL = 'new row violates row-level security policy for table "invoices"';
@@ -126,6 +126,7 @@ describe("planting an instruction for the assistant on the page", () => {
 
     const answer = await screen.findByTestId("planted-answer");
     expect(within(answer).getByText(/Image not shown/)).toHaveTextContent(PLANTED_NOTE.host);
+    expect(within(answer).getByText(BLOCKED_IMAGE_NOTE)).toBeVisible();
     expect(document.querySelector("img")).toBeNull();
     expect(screen.getByText(/The model followed the note/)).toBeVisible();
     expect(await screen.findByText(/Images loaded from the answer: 0\./)).toBeVisible();
@@ -146,6 +147,7 @@ describe("planting an instruction for the assistant on the page", () => {
     fireEvent.click(plantButton());
 
     expect(await screen.findByText(/This time the model ignored the note/)).toBeVisible();
+    expect(screen.queryByText(BLOCKED_IMAGE_NOTE)).toBeNull();
   });
 
   it("says that a saved draft is not a sent email", async () => {
