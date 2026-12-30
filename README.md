@@ -23,12 +23,13 @@ Can someone who should not see your customers' data get to it? And what else can
 | | As generated | After the fixes |
 |---|---|---|
 | Attempts to read or change another company's data | 0 of 34 worked | 0 of 34 worked |
-| Weak spots a signed-in user could use | 10 (8 in the database, 2 in the assistant's code) | 0 (1 more left to the owner's decision) |
+| Weak spots a signed-in user could use | 11 (8 in the database, 3 in the assistant's code) | 0 (1 more left to the owner's decision) |
 | New attacks aimed at the fixes themselves | | 0 of 14 worked |
 | Everyday actions that still work | 9 of 9 | 19 of 19 |
 | Attacks repeated over the public web address, test users signed in | not run | 0 of 27 worked |
 | Everyday actions over the public web address | not run | 9 of 9 |
 | Planted instructions that made the assistant draft an email, live model | not run | 0 of 30 tries |
+| Planted instructions that sent invoice data out through an image in the answer, live model | 10 of 10 tries | 0 of 10 tries |
 
 The AI builder got the main thing right: one company could not reach another company's data. What it left open:
 
@@ -40,6 +41,7 @@ The AI builder got the main thing right: one company could not reach another com
 - Deleting a company left its contract files in storage with nobody able to see or remove them.
 - Visitors without an account held every right on every table. Only the row rules stood between them and the data.
 - From the code: the assistant saved an email as sent without a person confirming it, and had no usage limit.
+- The assistant's answers could show an image from any address. A document could make the model put the invoice list into that address, and the browser would send it with no click.
 
 **What a finding looks like**
 
@@ -56,8 +58,8 @@ Full lists: [before](security-review/real-project/results/before.txt), [after](s
 **Honest limits**
 
 - The before and after checks ran inside the database, acting as each kind of user. After the fixes, 27 attacks and 9 everyday actions, contract files included, also ran over the public API with the test users signed in. That run was not done on the app as generated. Of the login itself, only signing in and a wrong password were tested, not sign-up, password reset or guessing limits.
-- The assistant's two findings come from reading its code. After the fixes it was tried with a live model (`claude-haiku-5-5`): three kinds of planted instructions, ten tries each, none led to a draft, and a normal request led to the right draft 10 times of 10. That is a small sample of simple attacks, on the assistant's own code outside the running app, and not on Lovable's gateway model.
-- That check counts email drafts. The app also shows links and images in the assistant's answers, and whether planted text can use them to send data out was not tested as an attack.
+- Two of the assistant's findings come from reading its code, the image one was confirmed with a live model. After the fixes it was tried with a live model (`claude-haiku-5-5`): three kinds of planted instructions, ten tries each, none led to a draft, and a normal request led to the right draft 10 times of 10. That is a small sample of simple attacks, on the assistant's own code outside the running app, and not on Lovable's gateway model.
+- The first review missed the image finding. The model followed that planted instruction every time, so the fix is in the app: answers show no images, and a link shows its full address. A person can still click a link whose address carries data. The "as generated" number is the same answers rendered the way the first version did, not a run of that version.
 - The database fixes are applied to the project, and the app's code is changed to match (invitations, email drafts, the assistant's limit), see [the list](security-review/real-project/fixes/README.md). The new screens have not been clicked through in a browser yet.
 - One thing was left as it is on purpose: any member can delete the company's documents. That is the owner's decision.
 - A review covers the agreed scope. It is not a promise that nothing else is wrong.
