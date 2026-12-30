@@ -18,7 +18,7 @@ const severityClass: Record<Severity, string> = {
   Low: "text-muted-foreground",
 };
 
-const cell = "border-b px-3 py-2 align-top";
+const cell = "border-b px-2 py-2 align-top sm:px-3";
 const heading = "mt-12 text-xl font-semibold tracking-tight text-foreground";
 
 /** The body of the public "Security review" page. Static: no sign-in, no database call. */
@@ -48,7 +48,7 @@ export function ReviewContent({
 
       <h2 className={heading}>The numbers</h2>
       <div className="mt-3 overflow-x-auto">
-        <table aria-label="The numbers" className="w-full min-w-[34rem] text-left text-sm">
+        <table aria-label="The numbers" className="w-full text-left text-sm">
           <thead>
             <tr>
               <th scope="col" className={cell}>
@@ -119,7 +119,7 @@ export function ReviewContent({
 
       <h2 className={heading}>All {findings.length} weak spots</h2>
       <div className="mt-3 overflow-x-auto">
-        <table aria-label="All weak spots" className="w-full min-w-[34rem] text-left text-sm">
+        <table aria-label="All weak spots" className="w-full text-left text-sm">
           <thead>
             <tr>
               <th scope="col" className={cell}>
