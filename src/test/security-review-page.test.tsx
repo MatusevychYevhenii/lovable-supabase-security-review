@@ -34,6 +34,10 @@ describe("the security review page", () => {
     render(<ReviewContent />);
 
     expect(screen.getByRole("link", { name: /full report/i })).toHaveAttribute("href", report.pdf);
+    expect(screen.getByRole("link", { name: /before the fixes/i })).toHaveAttribute(
+      "href",
+      report.before.pdf,
+    );
   });
 
   it("shows the page's invitation to run the attacks right after the short answer", () => {

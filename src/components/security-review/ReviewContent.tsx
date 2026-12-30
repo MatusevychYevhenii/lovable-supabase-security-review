@@ -196,6 +196,13 @@ export function ReviewContent({
             <FileText className="size-4" aria-hidden="true" />
             Open the full report (PDF, {report.pages} pages)
           </a>
+          <p className="mt-4 text-sm text-muted-foreground">
+            A review without fixes ends one step earlier: every weak spot open, what to do in order
+            and how to check each fix.{" "}
+            <a href={report.before.pdf} className="underline underline-offset-4">
+              See the edition before the fixes (PDF, {report.before.pages} pages)
+            </a>
+          </p>
         </div>
       </div>
     </article>

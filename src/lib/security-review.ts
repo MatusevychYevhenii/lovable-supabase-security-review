@@ -146,7 +146,12 @@ export const limits: string[] = [
 export const report = {
   pdf: "/security-review/PlanPebble_Real_Project_Review.pdf",
   preview: "/security-review/report-page-1.png",
-  pages: 3,
+  pages: 5,
+  // The same weak spots as they stood before the fixes: what to do in order, and how to check each fix.
+  before: {
+    pdf: "/security-review/PlanPebble_Real_Project_Review_Before_Fixes.pdf",
+    pages: 5,
+  },
 };
 
 export type Screenshot = { src: string; alt: string; caption: string };

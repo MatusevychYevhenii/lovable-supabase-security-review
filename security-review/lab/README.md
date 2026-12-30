@@ -13,7 +13,7 @@ It runs locally. `emulator/` is a small stand-in for Supabase's API, login and s
 | `tests/catalog-check.sql` | Read-only queries that list risky settings. They can be pasted into the Supabase SQL editor |
 | `tests/partial-fixes.sql` | Two fixes that look right and are not |
 | `results/` | Output of the last run |
-| `report/` | The sample report and the script that builds it |
+| `report/` | The sample report. `build_report.py` built its first edition, in an older layout |
 | `live/` | Settings for pointing the same runner at a real project that uses the lab's schema. Not used for the Lovable app, whose tables are named differently |
 
 ## Run it

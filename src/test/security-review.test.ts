@@ -30,7 +30,12 @@ describe("the security review's facts", () => {
   });
 
   it("points only at report files and pictures that ship with the site", () => {
-    const addresses = [report.pdf, report.preview, ...screenshots.map((shot) => shot.src)];
+    const addresses = [
+      report.pdf,
+      report.before.pdf,
+      report.preview,
+      ...screenshots.map((shot) => shot.src),
+    ];
 
     for (const address of addresses) {
       expect(address.startsWith("/security-review/")).toBe(true);

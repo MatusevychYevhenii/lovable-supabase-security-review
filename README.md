@@ -11,7 +11,8 @@ This repository holds all of it: the app as generated, the checks, the results, 
 - The app: [pebble-plan-portal.lovable.app](https://pebble-plan-portal.lovable.app). "Try the demo" opens a guest workspace with sample data, no email needed.
 - Two of the attacks, run by you: in the guest workspace the "Try to break it" tab asks the live database for another company's data and plants an instruction for the assistant. It shows what comes back.
 - The review, as a page: [pebble-plan-portal.lovable.app/security-review](https://pebble-plan-portal.lovable.app/security-review).
-- The review, as a three-page report: [PlanPebble_Real_Project_Review.pdf](public/security-review/PlanPebble_Real_Project_Review.pdf).
+- The review, as a five-page report after the fixes: [PlanPebble_Real_Project_Review.pdf](public/security-review/PlanPebble_Real_Project_Review.pdf).
+- The same review before the fixes, with every weak spot open, what to do in order and how to check each fix: [PlanPebble_Real_Project_Review_Before_Fixes.pdf](public/security-review/PlanPebble_Real_Project_Review_Before_Fixes.pdf).
 
 ## The question a review answers
 
