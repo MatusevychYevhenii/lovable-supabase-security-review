@@ -179,6 +179,11 @@ rf6   ben      member saves a draft, sends it
 The project was read again after the run: none of the new functions, rules or triggers exist, the three
 replaced functions are byte for byte the old ones, 5 accounts, no guests, the same companies, documents and invoices.
 
+Applied, 30 December 2026
+The fix was then applied to the project. The same 63 cases ran again on the project as it is now, each rolled back,
+and every one gave the answer in the "after" line above. The project holds the same 5 accounts, no guests,
+and the same companies, documents and invoices.
+
 Not covered here
 - Guests over the public web address. Anonymous sign-in is switched off on the project, so no real guest exists yet.
   The guests above were added as rows the way the sign-in service adds them.

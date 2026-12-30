@@ -34,7 +34,7 @@ Not changed, on purpose: any member can delete the company's documents. In a sha
 
 `0003_assistant_daily_limit.sql` adds what 0002 missed: 20 questions a minute is still 28,800 a day from one account. It sets 200 a day per person and 1,000 a day for the whole project, and counts one person's parallel requests one at a time. Tested on the real project the same way, inside rolled-back cases, then applied. Results in `../results/daily-limit.txt`.
 
-`0004_guest_access.sql` is a draft and is **not applied**. It lets the demo take guests (Supabase anonymous sign-in) without giving a free account the room a registered one has. A guest gets the same database role as a registered person, so the existing rules already keep a guest out of other companies; the file adds limits for guests only:
+`0004_guest_access.sql` was applied to the project on 30 December 2026. It lets the demo take guests (Supabase anonymous sign-in) without giving a free account the room a registered one has. A guest gets the same database role as a registered person, so the existing rules already keep a guest out of other companies; the file adds limits for guests only:
 
 | A guest | Limit | Why |
 |---|---|---|
@@ -45,11 +45,11 @@ Not changed, on purpose: any member can delete the company's documents. In a sha
 | assistant | 20 questions a day each, all guests together 200 of the project's 1,000 | guests cannot use up what registered people have |
 | new guests | 50 in any 24 hours for the whole project | Supabase limits guest sign-ins per address (30 an hour by default); many addresses get past that |
 
-Tested on the real project the same way as the earlier fixes: `../db-check-guest.sql` runs 63 cases, each once on the project as it is and once with the file applied inside the case, all rolled back. Results in `../results/guest.txt`.
+Tested on the real project the same way as the earlier fixes, before it was applied: `../db-check-guest.sql` runs 63 cases, each once on the project as it is and once with the file applied inside the case, all rolled back. After it was applied the same 63 cases ran again on the project as it is and gave the same answers. Results in `../results/guest.txt`.
 
-Order matters when it goes live: apply `0004_guest_access.sql` first, then switch on "Allow anonymous sign-ins" in the project's Auth settings. With the switch on and the file missing, a guest would have a registered person's limits.
+Order matters on another project: apply `0004_guest_access.sql` first, then switch on "Allow anonymous sign-ins" in the project's Auth settings. With the switch on and the file missing, a guest would have a registered person's limits. Here the file went in first.
 
-`0005_guest_cleanup.sql` is a separate draft, also **not applied**: it removes guests older than 7 days with their workspaces, once a day. It deletes, so it waits for the owner's own yes.
+`0005_guest_cleanup.sql` is a separate draft and is **not applied**: it removes guests older than 7 days with their workspaces, once a day. It deletes, so it waits for the owner's own yes.
 
 Supabase's Security Advisor will still warn that signed-in users can call the app's functions. That is how the app talks to the database. Each function checks the caller itself, and the tests call each one as a visitor, an outsider and a member.
 

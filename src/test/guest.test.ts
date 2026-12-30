@@ -125,7 +125,7 @@ describe("starting the demo as a guest", () => {
   it("does not show a raw sign-in error to the visitor", async () => {
     const result = await startDemo(
       port({
-        signInAsGuest: async () => ({ error: { message: "fetch failed: ECONNRESET 10.0.0.7" } }),
+        signInAsGuest: async () => ({ error: { message: "fetch failed: ECONNRESET 192.0.2.7" } }),
       }),
     );
 
