@@ -1,0 +1,20 @@
+Daily limit for the assistant (fixes/0003_assistant_daily_limit.sql), 30 December 2026
+
+Each case is one statement run on the real project as the test user Ben (or as a visitor),
+with the fix applied inside the case and everything rolled back. Existing usage was cleared inside each case.
+
+m1  Ben asks 25 times in one minute                          20 allowed
+m2  what is counted after those 25 tries                     20 (refused tries are not counted)
+m3  Ben already asked 200 times today, asks once more        refused
+m4  Ben already asked 190 times today, asks 15 more          10 allowed
+m5  the project is at 1,000 today from another person        Ben is refused
+m6  Ben has 200 questions from more than a day ago, asks     allowed, and the old rows are removed
+m7  a visitor with no account asks                           refused: no right to call the function
+
+The project was read again after the run: no index, the old function, the same usage rows. Then the fix was applied.
+
+After applying (three cases run again, rolled back):
+    25 questions in one minute                               20 allowed
+    one more after 200 today                                 refused
+    a visitor                                                refused
+Visitors cannot call the function; signed-in users can.

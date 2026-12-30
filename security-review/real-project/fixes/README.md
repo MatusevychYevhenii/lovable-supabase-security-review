@@ -18,7 +18,7 @@ Read from the code, to be tested with a working model:
 | Found | Fix | Where |
 |---|---|---|
 | The assistant saves an email as sent without anyone confirming it. A document can carry instructions for it | The assistant only saves a draft. A person presses Send | database + app |
-| No limit on assistant questions | 20 per person per minute, counted in the database | database + app |
+| No limit on assistant questions | 20 a minute and 200 a day per person, 1,000 a day for the whole project, counted in the database | database + app |
 
 Not changed, on purpose: any member can delete the company's documents. In a shared workspace that can be what the owner wants. It is the owner's decision, so the review lists it and leaves it.
 
@@ -26,7 +26,7 @@ Not changed, on purpose: any member can delete the company's documents. In a sha
 
 `0002_hardening.sql`. Tested on the real project before applying: `../db-check-after.sql` runs it inside every test case and rolls it back. Results in `../results/after.txt`.
 
-`0003_assistant_daily_limit.sql` adds what 0002 missed: 20 questions a minute is still 28,800 a day from one account. It sets 200 a day per person and 1,000 a day for the whole project, and counts one person's parallel requests one at a time. Status: written and tested on a local database (seven cases: the minute limit, both daily limits, old usage dropped, no signed-in person). Not applied to the demo project yet.
+`0003_assistant_daily_limit.sql` adds what 0002 missed: 20 questions a minute is still 28,800 a day from one account. It sets 200 a day per person and 1,000 a day for the whole project, and counts one person's parallel requests one at a time. Tested on the real project the same way, inside rolled-back cases, then applied. Results in `../results/daily-limit.txt`.
 
 Supabase's Security Advisor will still warn that signed-in users can call the app's functions. That is how the app talks to the database. Each function checks the caller itself, and the tests call each one as a visitor, an outsider and a member.
 
@@ -59,5 +59,6 @@ The app has no "delete company" screen, so the rule about contract files is enfo
 ## Limits of these fixes
 
 - The assistant limit counts per calendar minute, so a burst across two minutes can reach 40.
+- The daily limits count the last 24 hours. The project-wide limit means one busy day can stop the assistant for everyone until usage drops; raise it when real usage needs it.
 - An owner can still invite any address, up to 50 open invitations per company. The invited person sees the company name, nothing else.
 - The app in this demo saves emails to a list and does not send real mail. With real sending, add a daily limit per company.
