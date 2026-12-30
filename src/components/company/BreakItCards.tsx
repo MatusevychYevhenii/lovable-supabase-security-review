@@ -25,7 +25,7 @@ const outcomeClass: Record<StepOutcome, string> = {
 };
 
 const verdictText: Record<CrossCompanyResult["verdict"], string> = {
-  held: "The wall held: every request came back with nothing.",
+  held: `The wall held: the first request returned only your own invoices, both reads of ${OTHER_COMPANY.name} returned nothing and the write was refused.`,
   leaked: "The wall did not hold. That is a real hole, not a part of the demo.",
   inconclusive:
     "Some requests got no answer, so this run proves nothing. Check your connection and try again.",

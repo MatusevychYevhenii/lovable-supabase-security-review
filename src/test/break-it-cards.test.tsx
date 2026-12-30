@@ -44,7 +44,9 @@ describe("trying to reach another company's data on the page", () => {
 
     fireEvent.click(otherCompanyButton());
 
-    expect(await screen.findByRole("status")).toHaveTextContent("The wall held");
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      `The wall held: the first request returned only your own invoices, both reads of ${OTHER_COMPANY.name} returned nothing and the write was refused.`,
+    );
     expect(screen.getAllByText("Blocked")).toHaveLength(4);
     expect(screen.getByText(/4 invoices came back, all from your own workspace/)).toBeVisible();
     expect(screen.getByText(new RegExp(REFUSAL.replace(/"/g, '\\"')))).toBeVisible();
