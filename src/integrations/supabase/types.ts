@@ -14,6 +14,25 @@ export type Database = {
   }
   public: {
     Tables: {
+      assistant_usage: {
+        Row: {
+          minute: string
+          used: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          minute: string
+          used: number
+          user_id: string
+        }
+        Update: {
+          minute?: string
+          used?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       companies: {
         Row: {
           created_at: string
@@ -35,6 +54,36 @@ export type Database = {
           name?: string
         }
         Relationships: []
+      }
+      company_invites: {
+        Row: {
+          company_id: string
+          created_at: string
+          email: string
+          invited_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          email: string
+          invited_by?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          email?: string
+          invited_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_invites_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       company_members: {
         Row: {
@@ -98,6 +147,45 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "documents_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_drafts: {
+        Row: {
+          body: string
+          company_id: string
+          created_at: string
+          created_by: string
+          id: string
+          subject: string
+          to_email: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          company_id: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          subject: string
+          to_email: string
+        }
+        Update: {
+          body?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          subject?: string
+          to_email?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_drafts_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
@@ -185,6 +273,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_invitation: { Args: { _company_id: string }; Returns: undefined }
       add_teammate: {
         Args: { _company_id: string; _email: string }
         Returns: undefined
@@ -193,9 +282,25 @@ export type Database = {
         Args: { _name: string; _with_samples?: boolean }
         Returns: string
       }
+      decline_invitation: { Args: { _company_id: string }; Returns: undefined }
       is_company_folder_member: { Args: { _path: string }; Returns: boolean }
       is_company_member: { Args: { _company_id: string }; Returns: boolean }
       is_company_owner: { Args: { _company_id: string }; Returns: boolean }
+      leave_company: { Args: { _company_id: string }; Returns: boolean }
+      my_confirmed_email: { Args: Record<PropertyKey, never>; Returns: string }
+      my_invitations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          company_id: string
+          company_name: string
+          invited_at: string
+        }[]
+      }
+      send_email_draft: { Args: { _draft_id: string }; Returns: boolean }
+      take_assistant_slot: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
