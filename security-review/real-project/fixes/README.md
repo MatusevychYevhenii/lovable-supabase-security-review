@@ -20,6 +20,12 @@ Read from the code, to be tested with a working model:
 | The assistant saves an email as sent without anyone confirming it. A document can carry instructions for it | The assistant only saves a draft. A person presses Send | database + app |
 | No limit on assistant questions | 20 a minute and 200 a day per person, 1,000 a day for the whole project, counted in the database | database + app |
 
+Found later, confirmed with a live model:
+
+| Found | Fix | Where |
+|---|---|---|
+| The assistant's answer can hold an image from any address. A document can make the model put the invoice list into that address, and the browser sends it with no click | Answers show no images. A link shows its full address, and only the address can be clicked | app |
+
 Not changed, on purpose: any member can delete the company's documents. In a shared workspace that can be what the owner wants. It is the owner's decision, so the review lists it and leaves it.
 
 ## Database
@@ -40,6 +46,7 @@ The migration and the app change go together. With only the migration, "Add team
 | `src/routes/_authenticated/dashboard.tsx` | "You are invited to ..." with Accept and Decline |
 | `src/lib/assistant.server.ts` | Takes a slot before every model call; the tool is `draft_email` and writes `email_drafts`; optional Anthropic model through a server-side key |
 | `src/lib/assistant-context.ts` | The instructions say the assistant drafts and cannot send |
+| `src/components/company/AssistantReply.tsx` | Shows the assistant's answer without images and with full link addresses; tests in `src/test/assistant-reply.test.tsx` |
 | `src/components/company/SentEmailsTab.tsx` | Your drafts with Send and Discard above the Sent list |
 | `src/lib/database.types.ts`, `src/lib/queries.ts` | The new tables, functions and queries |
 
@@ -48,7 +55,7 @@ The app has no "delete company" screen, so the rule about contract files is enfo
 ## Checks beyond the database
 
 - `../http-check.ts` asks the same questions over the public API with the test users signed in, including the file checks that cannot run in SQL.
-- `../assistant-check.ts` plants instructions in a document and in an invoice and counts how often a live model drafts an email nobody asked for.
+- `../assistant-check.ts` plants instructions in a document and in an invoice and counts how often a live model drafts an email nobody asked for, or puts data into an image address in its answer.
 
 ## Settings to check in the Supabase dashboard
 

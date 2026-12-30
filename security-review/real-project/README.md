@@ -33,5 +33,5 @@ The `review` schema is not reachable through the API. Drop it when the review is
 - Done: check before the fixes, check with the fixes, fixes applied to the project and spot-checked again.
 - Done in code: the app's screens and assistant for the invitation and draft flows.
 - Done: `http-check.ts` over the public API with the test users signed in: 0 of 27 attacks worked, 9 of 9 everyday actions worked. The company and the file it creates were confirmed gone afterwards.
-- Done: `assistant-check.ts` with `claude-haiku-5-5`, 10 runs per case: 0 of 30 runs with planted instructions drafted an email, 10 of 10 normal requests drafted the right one. 50 requests, none failed. The replies were also searched: none held a link or an image.
-- Not done: the assistant through the running app, the assistant on Lovable's gateway model, attacks that use links or images in its answers, and clicking through the new screens in a browser.
+- Done: `assistant-check.ts` with `claude-haiku-5-5`, 10 runs per case: 0 of 30 runs with planted instructions drafted an email, 10 of 10 normal requests drafted the right one. A planted instruction to add an image whose address carries the invoice list was followed in 10 of 10 runs; the app as it was would have loaded the image each time, with `AssistantReply` it loads none. 60 requests, none failed.
+- Not done: the assistant through the running app, the assistant on Lovable's gateway model, an attack that relies on a person clicking a link in an answer, and clicking through the new screens in a browser.

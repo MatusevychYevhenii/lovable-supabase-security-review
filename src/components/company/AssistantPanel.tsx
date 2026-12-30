@@ -2,8 +2,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Bot, Send } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import ReactMarkdown from "react-markdown";
 
+import { AssistantReply } from "@/components/company/AssistantReply";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { askAssistant } from "@/lib/assistant.functions";
@@ -103,7 +103,7 @@ export function AssistantPanel({
               <p className="whitespace-pre-wrap">{message.content}</p>
             ) : (
               <div className="space-y-2 [&_li]:ml-4 [&_ol]:list-decimal [&_ul]:list-disc">
-                <ReactMarkdown>{message.content}</ReactMarkdown>
+                <AssistantReply content={message.content} />
               </div>
             )}
             {message.draftsSaved ? (
