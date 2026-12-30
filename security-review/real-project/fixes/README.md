@@ -49,7 +49,7 @@ Tested on the real project the same way as the earlier fixes, before it was appl
 
 Order matters on another project: apply `0004_guest_access.sql` first, then switch on "Allow anonymous sign-ins" in the project's Auth settings. With the switch on and the file missing, a guest would have a registered person's limits. Here the file went in first.
 
-`0005_guest_cleanup.sql` is a separate draft and is **not applied**: it removes guests older than 7 days with their workspaces, once a day. It deletes, so it waits for the owner's own yes.
+`0005_guest_cleanup.sql` was applied on 30 December 2026, after the owner's yes: every night at 03:17 UTC it removes guests older than 7 days with their workspaces. It was tried first on the real project in one block that was rolled back: an 8-day-old guest went with everything it owned, a 6-day-old guest and the registered accounts stayed. A removed guest's assistant counter for the last day stays until it is a day old, so the daily limit still counts what was asked. The job is scheduled with `pg_cron`; its first nightly run had not happened when this was written.
 
 Supabase's Security Advisor will still warn that signed-in users can call the app's functions. That is how the app talks to the database. Each function checks the caller itself, and the tests call each one as a visitor, an outsider and a member.
 
