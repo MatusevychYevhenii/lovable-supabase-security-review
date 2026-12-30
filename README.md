@@ -9,6 +9,7 @@ This repository holds all of it: the app as generated, the checks, the results, 
 **See it**
 
 - The app: [pebble-plan-portal.lovable.app](https://pebble-plan-portal.lovable.app). "Try the demo" opens a guest workspace with sample data, no email needed.
+- Two of the attacks, run by you: in the guest workspace the "Try to break it" tab asks the live database for another company's data and plants an instruction for the assistant. It shows what comes back.
 - The review, as a page: [pebble-plan-portal.lovable.app/security-review](https://pebble-plan-portal.lovable.app/security-review).
 - The review, as a three-page report: [PlanPebble_Real_Project_Review.pdf](public/security-review/PlanPebble_Real_Project_Review.pdf).
 
@@ -86,6 +87,8 @@ The project confirms email addresses, and its built-in mail service writes only 
 - 20 assistant questions a day each, and all guests together 200 of the project's 1,000;
 - at most 50 new guests in 24 hours, on top of the sign-in service's own limit per address;
 - guests older than 7 days are removed every night with their workspaces.
+
+The "Try to break it" tab adds nothing to the database: it sends the visitor's own requests with the visitor's own sign-in, and the planted note costs one of the guest's 20 daily questions.
 
 Checked on the real project: 63 cases, each before and after the change, rolled back. 23 attempts by a guest to reach another company: 0 worked. Every limit holds, and registered people are limited as before. Then a real guest signed in on the published site, and the database refused that guest a second workspace, an invitation and a file. Not done: the same attempts over the public API with a guest's own token, and a CAPTCHA on guest sign-in.
 

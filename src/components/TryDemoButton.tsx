@@ -9,6 +9,8 @@ type Props = {
   onStarted: (companyId: string) => void | Promise<void>;
   /** The steps behind the button. Tests pass their own. */
   start?: () => Promise<GuestStart>;
+  /** The words on the button. */
+  label?: string;
   variant?: "default" | "outline";
   size?: "default" | "lg";
   className?: string;
@@ -18,6 +20,7 @@ type Props = {
 export function TryDemoButton({
   onStarted,
   start = () => startDemo(supabaseGuestPort),
+  label = "Try the demo",
   variant = "default",
   size = "default",
   className,
@@ -42,7 +45,7 @@ export function TryDemoButton({
   return (
     <div className={className}>
       <Button type="button" variant={variant} size={size} disabled={busy} onClick={handleClick}>
-        {busy ? "Opening the demo…" : "Try the demo"}
+        {busy ? "Opening the demo…" : label}
       </Button>
       {error && (
         <p role="alert" className="mt-2 text-sm text-destructive">

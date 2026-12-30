@@ -36,6 +36,16 @@ describe("the security review page", () => {
     expect(screen.getByRole("link", { name: /full report/i })).toHaveAttribute("href", report.pdf);
   });
 
+  it("shows the page's invitation to run the attacks right after the short answer", () => {
+    render(<ReviewContent tryIt={<aside aria-label="Try to break it yourself">Try it</aside>} />);
+
+    const invitation = screen.getByRole("complementary", { name: "Try to break it yourself" });
+    const numbers = screen.getByRole("heading", { name: "The numbers" });
+    expect(invitation.compareDocumentPosition(numbers) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
   it("has no screenshots section while there are no screenshots", () => {
     render(<ReviewContent screenshots={[]} />);
 

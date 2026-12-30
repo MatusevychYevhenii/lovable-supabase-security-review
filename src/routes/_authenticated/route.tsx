@@ -61,7 +61,8 @@ function AppLayout() {
           >
             You are a guest. This workspace is yours alone and temporary: if you end the session you
             can't come back to it. Guests have one workspace, no file uploads, no invitations and 20
-            assistant questions a day.
+            assistant questions a day. The "Try to break it" tab in your workspace runs two attacks
+            from the security review.
           </p>
         )}
         <Outlet />

@@ -24,6 +24,21 @@ describe("the Try the demo button", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("can carry other words and still opens the guest's workspace", async () => {
+    const onStarted = vi.fn();
+    render(
+      <TryDemoButton
+        label="Try to break it yourself"
+        start={async () => ({ ok: true, companyId: "company-1" })}
+        onStarted={onStarted}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Try to break it yourself" }));
+
+    await waitFor(() => expect(onStarted).toHaveBeenCalledWith("company-1"));
+  });
+
   it("shows why the demo could not start and stays on the page", async () => {
     const onStarted = vi.fn();
     render(

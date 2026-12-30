@@ -1,8 +1,9 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound, type ErrorComponentProps } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ShieldAlert } from "lucide-react";
 
 import { AssistantPanel } from "@/components/company/AssistantPanel";
+import { BreakItTab } from "@/components/company/BreakItTab";
 import { ContractsTab } from "@/components/company/ContractsTab";
 import { DocumentsTab } from "@/components/company/DocumentsTab";
 import { InvoicesTab } from "@/components/company/InvoicesTab";
@@ -11,7 +12,7 @@ import { TeamTab } from "@/components/company/TeamTab";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { companyQuery } from "@/lib/queries";
 
-const TABS = ["documents", "invoices", "contracts", "team", "emails"] as const;
+const TABS = ["documents", "invoices", "contracts", "team", "emails", "break-it"] as const;
 type Tab = (typeof TABS)[number];
 
 export const Route = createFileRoute("/_authenticated/companies/$companyId")({
@@ -79,6 +80,10 @@ function CompanyPage() {
             <TabsTrigger value="contracts">Contracts</TabsTrigger>
             <TabsTrigger value="team">Team</TabsTrigger>
             <TabsTrigger value="emails">Emails</TabsTrigger>
+            <TabsTrigger value="break-it" className="gap-1">
+              <ShieldAlert className="size-3.5" aria-hidden="true" />
+              Try to break it
+            </TabsTrigger>
           </TabsList>
           <TabsContent value="documents" className="mt-4">
             <DocumentsTab companyId={companyId} userId={user.id} />
@@ -94,6 +99,9 @@ function CompanyPage() {
           </TabsContent>
           <TabsContent value="emails" className="mt-4">
             <SentEmailsTab companyId={companyId} userId={user.id} />
+          </TabsContent>
+          <TabsContent value="break-it" className="mt-4">
+            <BreakItTab companyId={companyId} userId={user.id} />
           </TabsContent>
         </Tabs>
         <AssistantPanel key={companyId} companyId={companyId} companyName={company.name} />

@@ -1,4 +1,5 @@
 import { FileText } from "lucide-react";
+import type { ReactNode } from "react";
 
 import {
   builderGotRight,
@@ -21,11 +22,16 @@ const severityClass: Record<Severity, string> = {
 const cell = "border-b px-2 py-2 align-top sm:px-3";
 const heading = "mt-12 text-xl font-semibold tracking-tight text-foreground";
 
-/** The body of the public "Security review" page. Static: no sign-in, no database call. */
+/**
+ * The body of the public "Security review" page. Static: no sign-in, no database call.
+ * `tryIt` is the page's own invitation to run two of the attacks; it is shown after the short answer.
+ */
 export function ReviewContent({
   screenshots = shippedScreenshots,
+  tryIt,
 }: {
   screenshots?: Screenshot[];
+  tryIt?: ReactNode;
 }) {
   return (
     <article className="text-foreground">
@@ -45,6 +51,7 @@ export function ReviewContent({
         person, three of them in the AI assistant. All {findings.length} are fixed in the version
         you are looking at, and the attacks were run again after the fixes.
       </p>
+      {tryIt}
 
       <h2 className={heading}>The numbers</h2>
       <div className="mt-3 overflow-x-auto">
