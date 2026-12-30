@@ -90,7 +90,7 @@ export const numbers: NumberRow[] = [
   },
   { label: "New attacks aimed at the fixes themselves", before: "", after: "0 of 14 worked" },
   {
-    label: "Attacks repeated over the public web address",
+    label: "Attacks run over the public web address",
     before: "not run",
     after: "0 of 27 worked",
   },
@@ -100,9 +100,9 @@ export const numbers: NumberRow[] = [
     after: "0 of 30 tries",
   },
   {
-    label: "Planted instruction that sent invoice data out through an image, live model",
-    before: "10 of 10 tries",
-    after: "0 of 10 tries",
+    label: "Answers that would send invoice data out through an image, live model",
+    before: "10 of 10, shown the old way",
+    after: "0 of 10",
   },
   { label: "Everyday actions that work", before: "9 of 9", after: "19 of 19" },
 ];
@@ -137,8 +137,8 @@ export const builderGotRight: string[] = [
 ];
 
 export const limits: string[] = [
-  "The checks ran inside the database of the real Supabase project, acting as a visitor and as each test user, each statement rolled back. After the fixes, the attacks were repeated over the public web address.",
-  "The assistant was retested with one live model, 10 tries per case. That is a small sample, and another model can behave differently.",
+  "The checks ran inside the database of the real Supabase project, acting as a visitor and as each test user, each statement rolled back. After the fixes, a separate set of 27 attacks was run over the public web address.",
+  "The assistant was tested with one live model, 10 tries per case. That is a small sample, and another model can behave differently. The app as generated was not run with a live model: for the image finding the same answers were shown the old way and the new way.",
   "Not covered: password and two-factor settings, payments, third-party packages, the screens in a browser, links a person chooses to click and protection from traffic floods.",
   "A review covers the agreed scope. It is not a promise that nothing else is wrong.",
 ];
