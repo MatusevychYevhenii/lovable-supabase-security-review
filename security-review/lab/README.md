@@ -41,4 +41,4 @@ curl "$URL/rest/v1/invoices?select=customer,amount" -H "apikey: $ANON" -H "Autho
 
 ## Passwords and keys here
 
-The lab contains demo passwords (`demo-anna` and similar), a local database password and two signing strings. They exist only inside the local lab and protect nothing. No real key belongs in this repository.
+The lab contains demo passwords (`demo-anna` and similar), a local database password and two signing strings. They exist only inside the local lab and protect nothing. The real project has users with the same invented names, with different, random passwords. No real key belongs in this repository.

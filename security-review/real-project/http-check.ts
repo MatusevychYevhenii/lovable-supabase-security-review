@@ -2,11 +2,15 @@
 // sign in with the test users, then try to reach another company's data, files and functions.
 //
 //   SUPABASE_URL=https://<ref>.supabase.co SUPABASE_KEY=<public key> I_OWN_THIS_PROJECT=<ref>.supabase.co \
+//   REVIEW_PASSWORD_ANNA=... REVIEW_PASSWORD_BEN=... REVIEW_PASSWORD_MIA=... REVIEW_PASSWORD_EVE=... \
 //     bun security-review/real-project/http-check.ts
 //
-// Needs only the project's address and its public key (the one already inside the website).
+// Needs the project's address, its public key (the one already inside the website) and the test users'
+// passwords, which are not in this repository: set them yourself as seed-users.sql explains.
 // Run seed-users.sql and seed-data.sql first. It creates one company and one file and removes both.
 // Only for a project you own, with invented data.
+
+import { passwordsFromEnv } from "./test-users";
 
 const URL_ = (process.env["SUPABASE_URL"] ?? "").replace(/\/$/, "");
 const KEY = process.env["SUPABASE_KEY"] ?? "";
@@ -57,13 +61,14 @@ const attack = (id: string, title: string, worked: boolean, evidence: string) =>
 const use = (id: string, title: string, ok: boolean, evidence: string) =>
   out.push({ id, kind: "use", title, evidence, pass: ok });
 
-const anna = await signIn("anna@fernhill.example", "demo-anna");
-const ben = await signIn("ben@fernhill.example", "demo-ben");
-const mia = await signIn("mia@quillby.example", "demo-mia");
-const eve = await signIn("eve@outsider.example", "demo-eve");
+const PW = passwordsFromEnv(process.env);
+const anna = await signIn("anna@fernhill.example", PW.anna);
+const ben = await signIn("ben@fernhill.example", PW.ben);
+const mia = await signIn("mia@quillby.example", PW.mia);
+const eve = await signIn("eve@outsider.example", PW.eve);
 use("l1", "the four test users can sign in", [anna, ben, mia, eve].every(Boolean), [anna, ben, mia, eve].map((t) => (t ? "ok" : "no")).join(" "));
 if (!anna || !ben || !mia || !eve) {
-  console.log("Test users cannot sign in. Run seed-users.sql and seed-data.sql first.");
+  console.log("Test users cannot sign in. Run seed-users.sql and seed-data.sql first and check the passwords you passed.");
   process.exit(2);
 }
 attack("l2", "sign in with a wrong password", (await signIn("anna@fernhill.example", "wrong-password")) !== null, "token refused");
