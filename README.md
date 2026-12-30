@@ -28,6 +28,7 @@ Can someone who should not see your customers' data get to it? And what else can
 | Everyday actions that still work | 9 of 9 | 19 of 19 |
 | Attacks repeated over the public web address, test users signed in | not run | 0 of 27 worked |
 | Everyday actions over the public web address | not run | 9 of 9 |
+| Planted instructions that made the assistant draft an email, live model | not run | 0 of 30 tries |
 
 The AI builder got the main thing right: one company could not reach another company's data. What it left open:
 
@@ -50,12 +51,13 @@ The AI builder got the main thing right: one company could not reach another com
 >
 > **Retest.** Both addresses give the same answer, and the new company has one member: its owner.
 
-Full lists: [before](security-review/real-project/results/before.txt), [after](security-review/real-project/results/after.txt), [over the public address](security-review/real-project/results/http.txt), [the fixes](security-review/real-project/fixes/README.md), [launch checklist](security-review/LAUNCH-CHECKLIST.md).
+Full lists: [before](security-review/real-project/results/before.txt), [after](security-review/real-project/results/after.txt), [over the public address](security-review/real-project/results/http.txt), [the assistant](security-review/real-project/results/assistant.txt), [the fixes](security-review/real-project/fixes/README.md), [launch checklist](security-review/LAUNCH-CHECKLIST.md).
 
 **Honest limits**
 
 - The before and after checks ran inside the database, acting as each kind of user. After the fixes, 27 attacks and 9 everyday actions, contract files included, also ran over the public API with the test users signed in. That run was not done on the app as generated. Of the login itself, only signing in and a wrong password were tested, not sign-up, password reset or guessing limits.
-- The AI assistant is not tested with a live model yet. Its two findings come from reading its code.
+- The assistant's two findings come from reading its code. After the fixes it was tried with a live model (`claude-haiku-5-5`): three kinds of planted instructions, ten tries each, none led to a draft, and a normal request led to the right draft 10 times of 10. That is a small sample of simple attacks, on the assistant's own code outside the running app, and not on Lovable's gateway model.
+- That check counts email drafts. The app also shows links and images in the assistant's answers, and whether planted text can use them to send data out was not tested as an attack.
 - The database fixes are applied to the project, and the app's code is changed to match (invitations, email drafts, the assistant's limit), see [the list](security-review/real-project/fixes/README.md). The new screens have not been clicked through in a browser yet.
 - One thing was left as it is on purpose: any member can delete the company's documents. That is the owner's decision.
 - A review covers the agreed scope. It is not a promise that nothing else is wrong.
