@@ -57,13 +57,16 @@ function Index() {
           One workspace per company for documents, invoices and contract files, with an assistant
           that knows them.
         </p>
-        <div className="mt-8">
+        <div className="mt-8 flex flex-wrap gap-3">
           <Button asChild size="lg">
             {signedIn ? (
               <Link to="/dashboard">Open dashboard</Link>
             ) : (
               <Link to="/auth">Get started</Link>
             )}
+          </Button>
+          <Button asChild size="lg" variant="outline">
+            <Link to="/security-review">How it was security-reviewed</Link>
           </Button>
         </div>
         <ul className="mt-16 grid gap-4 sm:grid-cols-2">
