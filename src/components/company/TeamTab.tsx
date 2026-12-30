@@ -15,7 +15,15 @@ import { ListState } from "./ListState";
 
 const emailSchema = z.string().trim().email().max(320);
 
-export function TeamTab({ companyId, userId }: { companyId: string; userId: string }) {
+export function TeamTab({
+  companyId,
+  userId,
+  isGuest = false,
+}: {
+  companyId: string;
+  userId: string;
+  isGuest?: boolean;
+}) {
   const queryClient = useQueryClient();
   const members = useQuery(membersQuery(companyId));
   const [email, setEmail] = useState("");
@@ -101,7 +109,15 @@ export function TeamTab({ companyId, userId }: { companyId: string; userId: stri
 
   return (
     <div className="space-y-6">
-      {isOwner ? (
+      {isGuest ? (
+        <p
+          role="note"
+          className="rounded-lg border border-dashed bg-card p-4 text-sm text-muted-foreground"
+        >
+          Guests can't invite teammates. With an account, the owner invites by email and the person
+          joins only after accepting.
+        </p>
+      ) : isOwner ? (
         <form
           onSubmit={handleSubmit}
           className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-4"
@@ -165,7 +181,7 @@ export function TeamTab({ companyId, userId }: { companyId: string; userId: stri
               className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3"
             >
               <p className="truncate text-sm text-foreground">
-                {member.email}
+                {member.email || "Guest"}
                 {member.user_id === userId && <span className="text-muted-foreground"> (you)</span>}
               </p>
               <div className="flex shrink-0 items-center gap-2">

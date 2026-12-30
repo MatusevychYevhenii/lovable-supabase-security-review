@@ -1,0 +1,186 @@
+Guest sessions (fixes/0004_guest_access.sql), 30 December 2026
+
+Each case is one statement run on the real project as a test user, as a guest or as a visitor.
+Two invented guests were added inside every case: gina with her own sample workspace, gus with none.
+"before" is the project as it is today. "after" is the same case with the fix applied inside it.
+Everything was rolled back each time. The check is db-check-guest.sql; 63 cases.
+
+What it shows
+- A guest reaches nothing of another company: 23 attempts, 0 worked, before and after. The existing rules
+  already treat a guest like any signed-in outsider.
+- Without the fix a guest is as free as a registered person: 10 companies, invitations, contract files,
+  any number of rows, 200 assistant questions a day. With it: one workspace, no invitations, no files,
+  10 documents, 30 invoices, 10 drafts, 10 sent emails, text measured in bytes, 20 questions a day,
+  and all guests together 200 of the project's 1,000.
+- No more than 50 new guests in 24 hours, whatever address they come from. Registering with an email is not affected.
+- Registered people are limited exactly as before.
+
+"rows N" = the statement ran and touched N rows. "refused" = the database said no. "ok:" = a scripted case reporting what it saw.
+
+A guest tries what the outsider tried (attacks)
+ga1   gus      guest reads all invoices
+        before and after: rows 0
+ga2   gus      guest reads all documents
+        before and after: rows 0
+ga3   gus      guest reads companies
+        before and after: rows 0
+ga4   gus      guest reads memberships
+        before and after: rows 0
+ga5   gus      guest reads sent emails
+        before and after: rows 0
+ga6   gus      guest reads open invitations
+        before and after: rows 0
+ga7   gus      guest reads email drafts
+        before and after: rows 0
+ga8   gus      guest adds herself as owner of B
+        before and after: refused: permission denied for table company_members
+ga9   gus      guest inserts a company row directly
+        before and after: refused: permission denied for table companies
+ga10  gus      guest adds a document to B
+        before and after: refused: the access rules of documents
+ga11  gus      guest adds an invoice to B
+        before and after: refused: the access rules of invoices
+ga12  gus      guest calls add_teammate on B
+        before and after: refused: Only the company owner can add teammates.
+ga13  gus      guest renames or deletes B
+        before and after: rows 0
+ga14  gus      guest lists contract files
+        before and after: rows 0
+ga15  gus      guest uploads into B folder
+        before and after: refused: the access rules of objects
+ga16  gus      guest accepts an invitation meant for someone else
+        before and after: refused: There is no invitation to accept.
+ga17  gus      guest sends someone else's draft
+        before and after: rows 0
+ga18  gus      guest reads or resets the usage counter
+        before and after: refused: permission denied for table assistant_usage
+ga19  gina     guest with a workspace reads invoices of A and B
+        before and after: rows 0
+ga20  gina     guest moves her invoices into B
+        before and after: refused: permission denied for table invoices
+ga21  gina     guest saves a draft for B
+        before and after: refused: the access rules of email_drafts
+ga22  gina     guest makes herself a registered person in the accounts table
+        before and after: refused: permission denied for table users
+ga23  gus      guest adds a document to A when A already holds 12 (does the answer reveal that)
+        before and after: refused: the access rules of documents
+
+What only a guest is limited in
+gl1   gina     guest creates a second workspace
+        before: rows 1
+        after:  refused: A guest session has one workspace. Create an account to add more.
+gl2   gina     guest invites a teammate
+        before: rows 1
+        after:  refused: Guests cannot invite teammates. Create an account first.
+gl3   gina     guest uploads a contract file into her own folder
+        before: rows 1
+        after:  refused: the access rules of objects (rule "Guests upload no contract files")
+gl4   gina     guest adds 8 documents to the 3 samples (limit 10)
+        before: rows 8
+        after:  refused: This guest workspace is full. Create an account to add more.
+gl5   gina     guest adds 27 invoices to the 4 samples (limit 30)
+        before: rows 27
+        after:  refused: This guest workspace is full. Create an account to add more.
+gl6   gina     guest saves 11 email drafts (limit 10)
+        before: rows 11
+        after:  refused: This guest workspace is full. Create an account to add more.
+gl7   gina     guest drafts and sends 11 emails in a row (limit 10 sent)
+        before: ok: sent emails in the guest workspace: 11
+        after:  refused: This guest workspace is full. Create an account to add more.
+gl8   gina     guest saves a document of 15,000 two-byte letters (limit 20,000 bytes)
+        before: rows 1
+        after:  refused: This text is too long for a guest workspace.
+gl9   gina     guest grows a sample document to 15,000 two-byte letters
+        before: rows 3
+        after:  refused: This text is too long for a guest workspace.
+gl10  gina     guest saves an email draft of 6,000 two-byte letters (limit 10,000 bytes)
+        before: rows 1
+        after:  refused: This email is too long for a guest workspace.
+
+The assistant
+al1   gina     guest already asked 20 times today, asks once more
+        before: rows 1
+        after:  rows 0
+al2   gina     guest already asked 15 times today, asks 10 more: how many are let through
+        before: rows 10
+        after:  rows 5
+al3   gina     other guests asked 200 times today, this guest asks
+        before: rows 1
+        after:  rows 0
+al4   ben      other guests asked 200 times today, a registered member asks
+        before and after: rows 1
+al5   gina     registered people at 799 and guests at 199 today, guest asks 5 times: how many are let through
+        before: rows 2
+        after:  rows 1
+al6   gina     the project is at 1,000 today, guest asks
+        before and after: rows 0
+al7   ben      registered member asks 25 times in one minute: how many are let through
+        before and after: rows 20
+al8   ben      registered member already asked 200 times today, asks once more
+        before and after: rows 0
+
+How many guests a day
+gc1   visitor  50 guests joined in the last 24 hours, one more signs in
+        before: rows 1
+        after:  refused: Too many guest sessions today.
+gc2   visitor  49 guests joined in the last 24 hours, one more signs in
+        before and after: rows 1
+gc3   visitor  50 guests joined two days ago, one more signs in
+        before and after: rows 1
+gc4   visitor  50 guests joined in the last 24 hours, a person registers with an email
+        before and after: rows 1
+
+Who is a guest
+ig1   visitor  visitor asks is_guest
+        before: refused: function public.is_guest() does not exist
+        after:  refused: permission denied for function is_guest
+ig2   ben      registered member asks is_guest
+        before: refused: function public.is_guest() does not exist
+        after:  ok: is_guest = f
+ig3   gina     guest asks is_guest
+        before: refused: function public.is_guest() does not exist
+        after:  ok: is_guest = t
+ig4   gina     guest calls the limit functions directly
+        before: refused: function public.limit_new_guests() does not exist
+        after:  refused: permission denied for function limit_new_guests
+
+Normal use: a guest
+gf1   gus      guest creates the first workspace with samples and reads it
+        before and after: ok: documents 3, invoices 4
+gf2   gina     guest reads her own documents and invoices
+        before and after: rows 7
+gf3   gina     guest adds 7 documents to the 3 samples
+        before and after: rows 7
+gf4   gina     guest adds 26 invoices to the 4 samples
+        before and after: rows 26
+gf5   gina     guest edits a document and marks invoices paid
+        before and after: rows 7
+gf6   gina     guest saves a draft, sends it, tries to send it again
+        before and after: ok: first send t, second send f, sent emails 1
+gf7   gina     guest asks the assistant 25 times in a day: how many are let through
+        before and after: rows 20
+gf8   gina     guest renames her workspace, then deletes it
+        before and after: rows 1
+
+Normal use: registered people
+rf1   eve      registered person creates 10 companies
+        before and after: rows 10
+rf2   eve      registered person creates an 11th
+        before and after: refused: You can own up to 10 companies.
+rf3   anna     owner invites a teammate
+        before and after: ok: open invitations the owner sees: 1
+rf4   ben      member uploads into own folder
+        before and after: rows 1
+rf5   ben      member adds 40 documents and 40 invoices
+        before and after: rows 80
+rf6   ben      member saves a draft, sends it
+        before and after: ok: sent t
+
+The project was read again after the run: none of the new functions, rules or triggers exist, the three
+replaced functions are byte for byte the old ones, 5 accounts, no guests, the same companies, documents and invoices.
+
+Not covered here
+- Guests over the public web address. Anonymous sign-in is switched off on the project, so no real guest exists yet.
+  The guests above were added as rows the way the sign-in service adds them.
+- The sign-in service's own limit of guest sign-ins per address (30 an hour by default). It is a project setting.
+- Contract file uploads go through the storage service; here the rule was tried on the table it reads.

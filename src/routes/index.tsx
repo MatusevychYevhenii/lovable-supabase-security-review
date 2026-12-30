@@ -1,8 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Bot, FileText, Receipt, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Logo } from "@/components/Logo";
+import { TryDemoButton } from "@/components/TryDemoButton";
 import { Button } from "@/components/ui/button";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 
@@ -35,6 +36,7 @@ const features = [
 ];
 
 function Index() {
+  const navigate = useNavigate();
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
     if (!isSupabaseConfigured) return;
@@ -57,18 +59,28 @@ function Index() {
           One workspace per company for documents, invoices and contract files, with an assistant
           that knows them.
         </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Button asChild size="lg">
-            {signedIn ? (
+        <div className="mt-8 flex flex-wrap items-start gap-3">
+          {signedIn ? (
+            <Button asChild size="lg">
               <Link to="/dashboard">Open dashboard</Link>
-            ) : (
-              <Link to="/auth">Get started</Link>
-            )}
-          </Button>
+            </Button>
+          ) : (
+            <TryDemoButton
+              size="lg"
+              onStarted={(companyId) =>
+                navigate({ to: "/companies/$companyId", params: { companyId } })
+              }
+            />
+          )}
           <Button asChild size="lg" variant="outline">
             <Link to="/security-review">How it was security-reviewed</Link>
           </Button>
         </div>
+        {!signedIn && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            One click, no email: you get a guest workspace of your own with invented sample data.
+          </p>
+        )}
         <ul className="mt-16 grid gap-4 sm:grid-cols-2">
           {features.map((feature) => (
             <li key={feature.title} className="rounded-lg border bg-card p-5">

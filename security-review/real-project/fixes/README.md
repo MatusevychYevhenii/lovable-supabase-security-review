@@ -34,6 +34,23 @@ Not changed, on purpose: any member can delete the company's documents. In a sha
 
 `0003_assistant_daily_limit.sql` adds what 0002 missed: 20 questions a minute is still 28,800 a day from one account. It sets 200 a day per person and 1,000 a day for the whole project, and counts one person's parallel requests one at a time. Tested on the real project the same way, inside rolled-back cases, then applied. Results in `../results/daily-limit.txt`.
 
+`0004_guest_access.sql` is a draft and is **not applied**. It lets the demo take guests (Supabase anonymous sign-in) without giving a free account the room a registered one has. A guest gets the same database role as a registered person, so the existing rules already keep a guest out of other companies; the file adds limits for guests only:
+
+| A guest | Limit | Why |
+|---|---|---|
+| workspaces | 1 (a registered person: 10) | a guest costs nothing to create |
+| invitations | none | no email behind the account |
+| contract files | none | 10 MB per file would fill the storage |
+| rows in the workspace | 10 documents, 30 invoices, 10 drafts, 10 sent emails; text measured in bytes | a full guest workspace stays under about half a megabyte |
+| assistant | 20 questions a day each, all guests together 200 of the project's 1,000 | guests cannot use up what registered people have |
+| new guests | 50 in any 24 hours for the whole project | Supabase limits guest sign-ins per address (30 an hour by default); many addresses get past that |
+
+Tested on the real project the same way as the earlier fixes: `../db-check-guest.sql` runs 63 cases, each once on the project as it is and once with the file applied inside the case, all rolled back. Results in `../results/guest.txt`.
+
+Order matters when it goes live: apply `0004_guest_access.sql` first, then switch on "Allow anonymous sign-ins" in the project's Auth settings. With the switch on and the file missing, a guest would have a registered person's limits.
+
+`0005_guest_cleanup.sql` is a separate draft, also **not applied**: it removes guests older than 7 days with their workspaces, once a day. It deletes, so it waits for the owner's own yes.
+
 Supabase's Security Advisor will still warn that signed-in users can call the app's functions. That is how the app talks to the database. Each function checks the caller itself, and the tests call each one as a visitor, an outsider and a member.
 
 ## App code that changed with it
@@ -50,6 +67,16 @@ The migration and the app change go together. With only the migration, "Add team
 | `src/components/company/SentEmailsTab.tsx` | Your drafts with Send and Discard above the Sent list |
 | `src/lib/database.types.ts`, `src/lib/queries.ts` | The new tables, functions and queries |
 
+For guest sessions (goes with `0004_guest_access.sql`):
+
+| Where | Change |
+|---|---|
+| `src/lib/guest.ts`, `src/lib/guest-port.ts`, `src/components/TryDemoButton.tsx` | "Try the demo": signs the visitor in as a guest and opens their one sample workspace; shows a plain message when guest access is off, the address is rate-limited or the daily guest limit is reached |
+| `src/routes/index.tsx`, `src/routes/auth.tsx` | The button on the landing page and under the sign-in form |
+| `src/routes/_authenticated/route.tsx`, `dashboard.tsx` | "Guest session" in the header, a note with the guest limits, no "New company" once the guest has a workspace |
+| `src/components/company/TeamTab.tsx`, `ContractsTab.tsx` | A note instead of the invite form and the upload button |
+| `src/lib/guest-limits.ts`, `src/lib/assistant.server.ts` | A guest's question sends the model at most 12 messages of 2,000 characters and gets 2 model calls instead of 5 |
+
 The app has no "delete company" screen, so the rule about contract files is enforced by the database alone.
 
 ## Checks beyond the database
@@ -61,6 +88,8 @@ The app has no "delete company" screen, so the rule about contract files is enfo
 
 - Authentication: "Confirm email" stays on. Invitations trust a confirmed address. With confirmation off, anyone could register an invited address first.
 - Authentication: leaked-password protection and a minimum password length.
+- Authentication: "Allow anonymous sign-ins" only after `0004_guest_access.sql` is applied. The built-in email service delivers only to the project's own team, so until a custom SMTP service is set up, a visitor from outside cannot register with an email at all; guest sessions are their way in.
+- Authentication, Rate Limits: guest sign-ins per address per hour (30 by default).
 - API: only the `public` schema is exposed.
 
 ## Limits of these fixes
@@ -69,3 +98,6 @@ The app has no "delete company" screen, so the rule about contract files is enfo
 - The daily limits count the last 24 hours. The project-wide limit means one busy day can stop the assistant for everyone until usage drops; raise it when real usage needs it.
 - An owner can still invite any address, up to 50 open invitations per company. The invited person sees the company name, nothing else.
 - The app in this demo saves emails to a list and does not send real mail. With real sending, add a daily limit per company.
+- Guests: the 50-a-day limit is a trigger on `auth.users`, the only change outside the `public` schema. A flood that reaches it closes the guest door for the rest of the day; registering with an email is not affected. A CAPTCHA on guest sign-in (Supabase supports Cloudflare Turnstile) would stop scripted floods earlier.
+- Guests: registered people have no limit on rows per company. Only guests are capped.
+- Guests: with a custom SMTP service, "add an email to my guest account" would send a confirmation mail to any address a guest types, like the sign-up form does. Rate-limit it then.

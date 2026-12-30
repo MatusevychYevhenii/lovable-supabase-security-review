@@ -44,6 +44,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 });
 
 function Dashboard() {
+  const { user } = Route.useRouteContext();
   const { data: companies } = useSuspenseQuery(companiesQuery);
   const { data: invoices } = useSuspenseQuery(allInvoicesQuery);
   const totals = summarizeByCompany(invoices);
@@ -55,7 +56,8 @@ function Dashboard() {
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">Dashboard</h1>
           <p className="mt-1 text-sm text-muted-foreground">Invoice totals for each company.</p>
         </div>
-        <NewCompanyDialog />
+        {/* A guest has one workspace; the database refuses a second. */}
+        {!(user.isGuest && companies.length > 0) && <NewCompanyDialog />}
       </div>
 
       <Invitations />

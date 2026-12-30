@@ -114,6 +114,8 @@ export type Database = {
       decline_invitation: { Args: { _company_id: string }; Returns: undefined };
       leave_company: { Args: { _company_id: string }; Returns: boolean };
       take_assistant_slot: { Args: Record<PropertyKey, never>; Returns: boolean };
+      // True for a guest (a Supabase anonymous user). Added by 0004_guest_access.sql.
+      is_guest: { Args: Record<PropertyKey, never>; Returns: boolean };
       send_email_draft: { Args: { _draft_id: string }; Returns: boolean };
     };
     Enums: { [_ in never]: never };

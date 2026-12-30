@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { buildAssistantInstructions } from "./assistant-context";
 import type { Database } from "./database.types";
+import { GUEST_ASSISTANT, trimMessagesForGuest } from "./guest-limits";
 import { resolveSupabaseConfig } from "./supabase-config";
 
 export type AssistantMessage = { role: "user" | "assistant"; content: string };
@@ -74,6 +75,7 @@ export async function runAnthropicLoop(
   instructions: string,
   messages: readonly AssistantMessage[],
   saveDraft: SaveDraft,
+  maxSteps: number = MAX_STEPS,
 ): Promise<AssistantResult> {
   const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 60_000 });
   const history: Anthropic.MessageParam[] = messages.map((m) => ({
@@ -83,7 +85,7 @@ export async function runAnthropicLoop(
   let draftsSaved = 0;
 
   try {
-    for (let step = 0; step < MAX_STEPS; step++) {
+    for (let step = 0; step < maxSteps; step++) {
       const response = await client.messages.create({
         model: ANTHROPIC_MODEL,
         max_tokens: ANTHROPIC_MAX_OUTPUT_TOKENS,
@@ -150,12 +152,13 @@ export async function runAssistantLoop(
   instructions: string,
   messages: readonly AssistantMessage[],
   saveDraft: SaveDraft,
+  maxSteps: number = MAX_STEPS,
 ): Promise<AssistantResult> {
   const input: ResponsesInputItem[] = messages.map((m) => ({ role: m.role, content: m.content }));
   let draftsSaved = 0;
 
   try {
-    for (let step = 0; step < MAX_STEPS; step++) {
+    for (let step = 0; step < maxSteps; step++) {
       const stream = await streamResponse({
         model: "openai/gpt-6-astra",
         instructions,
@@ -270,6 +273,11 @@ export async function runAssistant(input: {
   const { data: userData, error: userError } = await supabase.auth.getUser(token);
   if (userError || !userData.user) return { ok: false, error: "Please sign in again." };
   const userId = userData.user.id;
+  // A guest account is free to create, so each of its questions sends less to the model.
+  // How many questions a guest gets is counted in the database (take_assistant_slot).
+  const isGuest = userData.user.is_anonymous === true;
+  const messages = isGuest ? trimMessagesForGuest(input.messages) : input.messages;
+  const maxSteps = isGuest ? GUEST_ASSISTANT.maxSteps : MAX_STEPS;
 
   const { data: company } = await supabase
     .from("companies")
@@ -324,6 +332,8 @@ export async function runAssistant(input: {
   };
 
   const anthropicKey = process.env["ANTHROPIC_API_KEY"];
-  if (anthropicKey) return runAnthropicLoop(anthropicKey, instructions, input.messages, saveDraft);
-  return runAssistantLoop(instructions, input.messages, saveDraft);
+  if (anthropicKey) {
+    return runAnthropicLoop(anthropicKey, instructions, messages, saveDraft, maxSteps);
+  }
+  return runAssistantLoop(instructions, messages, saveDraft, maxSteps);
 }

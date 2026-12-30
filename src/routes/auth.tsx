@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
 
 import { Logo } from "@/components/Logo";
+import { TryDemoButton } from "@/components/TryDemoButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -154,6 +155,16 @@ function AuthPage() {
             </form>
           </>
         )}
+      </div>
+      <div className="mt-6 w-full max-w-sm text-center">
+        <p className="text-sm text-muted-foreground">Just looking? No email needed.</p>
+        <TryDemoButton
+          variant="outline"
+          className="mt-2"
+          onStarted={(companyId) =>
+            navigate({ to: "/companies/$companyId", params: { companyId } })
+          }
+        />
       </div>
     </div>
   );

@@ -19,7 +19,13 @@ function storageName(original: string): string {
 
 const displayName = (name: string) => name.replace(/^\d+-/, "");
 
-export function ContractsTab({ companyId }: { companyId: string }) {
+export function ContractsTab({
+  companyId,
+  isGuest = false,
+}: {
+  companyId: string;
+  isGuest?: boolean;
+}) {
   const queryClient = useQueryClient();
   const files = useQuery(contractsQuery(companyId));
   const inputRef = useRef<HTMLInputElement>(null);
@@ -68,6 +74,19 @@ export function ContractsTab({ companyId }: { companyId: string }) {
     onSuccess: refresh,
     onError,
   });
+
+  // The database refuses a guest's upload; the screen says so instead of offering the button.
+  if (isGuest) {
+    return (
+      <p
+        role="note"
+        className="rounded-lg border border-dashed bg-card p-4 text-sm text-muted-foreground"
+      >
+        Guests can't upload files. With an account, each company keeps its contract files in a
+        private folder that only its team can open.
+      </p>
+    );
+  }
 
   return (
     <div className="space-y-6">

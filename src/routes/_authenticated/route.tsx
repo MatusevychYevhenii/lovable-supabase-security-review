@@ -12,7 +12,14 @@ export const Route = createFileRoute("/_authenticated")({
     if (!isSupabaseConfigured) throw redirect({ to: "/auth" });
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) throw redirect({ to: "/auth" });
-    return { user: { id: data.user.id, email: data.user.email ?? "" } };
+    return {
+      user: {
+        id: data.user.id,
+        email: data.user.email ?? "",
+        // A guest is a Supabase anonymous user. The database decides what a guest may do; this only labels the screens.
+        isGuest: data.user.is_anonymous === true,
+      },
+    };
   },
   component: AppLayout,
 });
@@ -38,15 +45,25 @@ function AppLayout() {
           </Link>
           <div className="flex items-center gap-3">
             <span className="hidden max-w-56 truncate text-sm text-muted-foreground sm:inline">
-              {user.email}
+              {user.isGuest ? "Guest session" : user.email}
             </span>
             <Button variant="outline" size="sm" onClick={handleSignOut}>
-              Sign out
+              {user.isGuest ? "End guest session" : "Sign out"}
             </Button>
           </div>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        {user.isGuest && (
+          <p
+            role="note"
+            className="mb-6 rounded-md border border-dashed bg-card px-3 py-2 text-sm text-muted-foreground"
+          >
+            You are a guest. This workspace is yours alone and temporary: if you end the session you
+            can't come back to it. Guests have one workspace, no file uploads, no invitations and 20
+            assistant questions a day.
+          </p>
+        )}
         <Outlet />
       </main>
     </div>

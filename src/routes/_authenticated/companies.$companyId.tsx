@@ -87,10 +87,10 @@ function CompanyPage() {
             <InvoicesTab companyId={companyId} />
           </TabsContent>
           <TabsContent value="contracts" className="mt-4">
-            <ContractsTab companyId={companyId} />
+            <ContractsTab companyId={companyId} isGuest={user.isGuest} />
           </TabsContent>
           <TabsContent value="team" className="mt-4">
-            <TeamTab companyId={companyId} userId={user.id} />
+            <TeamTab companyId={companyId} userId={user.id} isGuest={user.isGuest} />
           </TabsContent>
           <TabsContent value="emails" className="mt-4">
             <SentEmailsTab companyId={companyId} userId={user.id} />
