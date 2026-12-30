@@ -39,7 +39,6 @@ The migration and the app change go together. With only the migration, "Add team
 | `src/components/company/TeamTab.tsx` | "Invite teammate" with the same message for every address; open invitations with Cancel for the owner; "Leave" for a member |
 | `src/routes/_authenticated/dashboard.tsx` | "You are invited to ..." with Accept and Decline |
 | `src/lib/assistant.server.ts` | Takes a slot before every model call; the tool is `draft_email` and writes `email_drafts`; optional Anthropic model through a server-side key |
-| `src/lib/anthropic-messages.ts` | The call to the Anthropic API over plain HTTPS, with no added package; tests in `src/test/anthropic-messages.test.ts` |
 | `src/lib/assistant-context.ts` | The instructions say the assistant drafts and cannot send |
 | `src/components/company/SentEmailsTab.tsx` | Your drafts with Send and Discard above the Sent list |
 | `src/lib/database.types.ts`, `src/lib/queries.ts` | The new tables, functions and queries |

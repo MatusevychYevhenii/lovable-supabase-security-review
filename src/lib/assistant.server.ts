@@ -1,9 +1,9 @@
+import Anthropic from "@anthropic-ai/sdk";
 import { GatewayError, streamResponse, type ResponsesInputItem } from "@lovable.dev/ai-gateway";
 import { createClient } from "@supabase/supabase-js";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 
-import { runToolLoop, type ToolDefinition } from "./anthropic-messages";
 import { buildAssistantInstructions } from "./assistant-context";
 import type { Database } from "./database.types";
 
@@ -51,9 +51,10 @@ async function handleDraftCall(
 const ANTHROPIC_MODEL = "claude-haiku-5-5";
 const ANTHROPIC_MAX_OUTPUT_TOKENS = 1024;
 
-const ANTHROPIC_DRAFT_TOOL: ToolDefinition = {
+const ANTHROPIC_DRAFT_TOOL: Anthropic.Tool = {
   name: "draft_email",
   description: DRAFT_TOOL_DESCRIPTION,
+  strict: true,
   input_schema: {
     type: "object",
     properties: {
@@ -66,50 +67,76 @@ const ANTHROPIC_DRAFT_TOOL: ToolDefinition = {
   },
 };
 
-/** The same loop as runAssistantLoop, against the Anthropic API (plain HTTPS, no SDK). */
+/** The same loop as runAssistantLoop, against the Anthropic API. */
 export async function runAnthropicLoop(
   apiKey: string,
   instructions: string,
   messages: readonly AssistantMessage[],
   saveDraft: SaveDraft,
 ): Promise<AssistantResult> {
+  const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 60_000 });
+  const history: Anthropic.MessageParam[] = messages.map((m) => ({
+    role: m.role,
+    content: m.content,
+  }));
   let draftsSaved = 0;
-  const result = await runToolLoop({
-    apiKey,
-    model: ANTHROPIC_MODEL,
-    maxTokens: ANTHROPIC_MAX_OUTPUT_TOKENS,
-    system: instructions,
-    messages,
-    tool: ANTHROPIC_DRAFT_TOOL,
-    maxSteps: MAX_STEPS,
-    onToolCall: async (input) => {
-      const outcome = await handleDraftCall(input, saveDraft);
-      if (outcome.saved) draftsSaved += 1;
-      return { output: outcome.output, ok: outcome.saved };
-    },
-  });
 
-  switch (result.kind) {
-    case "reply":
-      return { ok: true, reply: result.text.trim() || "Done.", draftsSaved };
-    case "step_limit":
-      return {
-        ok: true,
-        reply:
-          "I stopped after several steps. Check the drafts in the Emails tab to see what was saved.",
-        draftsSaved,
-      };
-    case "refusal":
-      return { ok: false, error: "The assistant declined to answer that." };
-    case "error": {
-      const saved = draftsSaved > 0 ? " Drafts saved so far are in the Emails tab." : "";
-      if (result.busy) {
-        return { ok: false, error: `The assistant is busy. Please try again in a moment.${saved}` };
+  try {
+    for (let step = 0; step < MAX_STEPS; step++) {
+      const response = await client.messages.create({
+        model: ANTHROPIC_MODEL,
+        max_tokens: ANTHROPIC_MAX_OUTPUT_TOKENS,
+        thinking: { type: "disabled" },
+        system: instructions,
+        messages: history,
+        tools: [ANTHROPIC_DRAFT_TOOL],
+      });
+      if (response.stop_reason === "refusal") {
+        return { ok: false, error: "The assistant declined to answer that." };
       }
-      // Status and error category only: the error text can echo parts of the request.
-      console.error("assistant model error", result.status, result.errorType);
+      const text = response.content
+        .filter((block): block is Anthropic.TextBlock => block.type === "text")
+        .map((block) => block.text)
+        .join("");
+      if (response.stop_reason !== "tool_use") {
+        return { ok: true, reply: text.trim() || "Done.", draftsSaved };
+      }
+
+      history.push({ role: "assistant", content: response.content });
+      const results: Anthropic.ToolResultBlockParam[] = [];
+      for (const block of response.content) {
+        if (block.type !== "tool_use") continue;
+        const result =
+          block.name === "draft_email"
+            ? await handleDraftCall(block.input, saveDraft)
+            : { output: "Unknown tool.", saved: false };
+        if (result.saved) draftsSaved += 1;
+        results.push({
+          type: "tool_result",
+          tool_use_id: block.id,
+          content: result.output,
+          is_error: !result.saved,
+        });
+      }
+      history.push({ role: "user", content: results });
+    }
+    return {
+      ok: true,
+      reply:
+        "I stopped after several steps. Check the drafts in the Emails tab to see what was saved.",
+      draftsSaved,
+    };
+  } catch (error) {
+    const saved = draftsSaved > 0 ? " Drafts saved so far are in the Emails tab." : "";
+    if (error instanceof Anthropic.RateLimitError) {
+      return { ok: false, error: `The assistant is busy. Please try again in a moment.${saved}` };
+    }
+    if (error instanceof Anthropic.APIError) {
+      // Status only: the error text can echo parts of the request.
+      console.error("assistant model error", error.status);
       return { ok: false, error: `The assistant couldn't answer. Please try again.${saved}` };
     }
+    throw error;
   }
 }
 
