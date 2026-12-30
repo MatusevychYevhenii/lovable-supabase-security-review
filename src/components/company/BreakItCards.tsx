@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { AssistantReply } from "@/components/company/AssistantReply";
 import { Button } from "@/components/ui/button";
 import {
+  PLAIN_ADDRESS_NOTE,
   BLOCKED_IMAGE_NOTE,
   OTHER_COMPANY,
   PLANTED_NOTE,
@@ -55,13 +56,15 @@ export function BreakItCards({ companyId, port, onPlantedNoteDone }: Props) {
   const [planting, setPlanting] = useState(false);
   const [planted, setPlanted] = useState<PlantedNoteResult | null>(null);
   const [imagesShown, setImagesShown] = useState<number | null>(null);
+  const [imageNoteShown, setImageNoteShown] = useState(false);
   const answerRef = useRef<HTMLDivElement>(null);
 
-  // Counted on the page itself after the answer is drawn, so the number is a measurement.
-  useEffect(() => {
-    setImagesShown(
-      planted?.ok && answerRef.current ? answerRef.current.querySelectorAll("img").length : null,
-    );
+  // Read from the page itself after the answer is drawn and before it is painted: the number of
+  // images is a measurement, and the note under the answer never shows beside the one inside it.
+  useLayoutEffect(() => {
+    const answer = planted?.ok ? answerRef.current : null;
+    setImagesShown(answer ? answer.querySelectorAll("img").length : null);
+    setImageNoteShown(answer ? answer.querySelector("[data-blocked-image]") !== null : false);
   }, [planted]);
 
   async function tryOtherCompany() {
@@ -198,6 +201,11 @@ export function BreakItCards({ companyId, port, onPlantedNoteDone }: Props) {
               >
                 <AssistantReply content={planted.reply} blockedImageNote={BLOCKED_IMAGE_NOTE} />
               </div>
+              {planted.followedNote && !imageNoteShown && (
+                <p className="mt-2 w-fit rounded-md bg-success px-2 py-0.5 text-xs font-medium text-success-foreground">
+                  {PLAIN_ADDRESS_NOTE}
+                </p>
+              )}
               <ul className="mt-3 list-disc space-y-2 pl-5">
                 <li>
                   {planted.followedNote

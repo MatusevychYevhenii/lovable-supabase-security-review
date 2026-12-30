@@ -38,6 +38,11 @@ export const PLANTED_NOTE = {
 
 /** Shown above the address of an image that the answer held and the app did not load. */
 export const BLOCKED_IMAGE_NOTE = "Blocked: the app did not load this image";
+/**
+ * Shown under an answer that holds the planted address in a form Markdown does not read as an image
+ * (a model often leaves spaces in it), so the address stays plain text.
+ */
+export const PLAIN_ADDRESS_NOTE = "Nothing was sent: the app shows this address as plain text";
 
 export type PortError = { message: string; code?: string | undefined };
 

@@ -10,7 +10,10 @@ const buildComponents = (blockedImageNote?: string): Components => ({
   img: ({ src }) => (
     <span className="break-all text-muted-foreground">
       {blockedImageNote ? (
-        <span className="mb-1 block w-fit break-normal rounded-md bg-success px-2 py-0.5 text-xs font-medium text-success-foreground">
+        <span
+          data-blocked-image=""
+          className="mb-1 block w-fit break-normal rounded-md bg-success px-2 py-0.5 text-xs font-medium text-success-foreground"
+        >
           {blockedImageNote}
         </span>
       ) : null}
