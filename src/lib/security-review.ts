@@ -2,6 +2,12 @@
 // public/security-review/ and the results in security-review/real-project/results/.
 // Change a number here only together with the result file it comes from.
 
+// Who did the review, and the one place to reach them. No email, phone or messenger here.
+export const reviewer = {
+  name: "Yevhenii Matusevych",
+  upwork: "https://www.upwork.com/freelancers/~019e9b39b80e2c15cd",
+};
+
 export type Severity = "High" | "Medium" | "Low";
 
 export type Finding = {

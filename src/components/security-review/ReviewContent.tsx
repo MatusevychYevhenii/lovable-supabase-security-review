@@ -1,6 +1,7 @@
-import { FileText } from "lucide-react";
+import { ExternalLink, FileText } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { Button } from "@/components/ui/button";
 import {
   builderGotRight,
   findings,
@@ -8,6 +9,7 @@ import {
   limits,
   numbers,
   report,
+  reviewer,
   screenshots as shippedScreenshots,
   type Screenshot,
   type Severity,
@@ -43,6 +45,16 @@ export function ReviewContent({
         real Supabase project, and then it was reviewed the way a client's app would be before
         launch. All companies, people and amounts are invented.
       </p>
+      <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <p className="font-medium">Review by {reviewer.name}</p>
+        <Button asChild variant="outline">
+          <a href={reviewer.upwork} target="_blank" rel="noopener">
+            Hire me on Upwork
+            <ExternalLink aria-hidden="true" />
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        </Button>
+      </div>
 
       <h2 className={heading}>The short answer</h2>
       <p className="mt-3 max-w-2xl">

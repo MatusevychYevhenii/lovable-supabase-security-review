@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { DemoBanner } from "@/components/DemoBanner";
 import { ReviewContent } from "@/components/security-review/ReviewContent";
-import { findings, numbers, report } from "@/lib/security-review";
+import { findings, numbers, report, reviewer } from "@/lib/security-review";
 
 afterEach(cleanup);
 
@@ -38,6 +38,20 @@ describe("the security review page", () => {
       "href",
       report.before.pdf,
     );
+  });
+
+  it("says at the top who did the review and links to the reviewer's Upwork profile", () => {
+    render(<ReviewContent />);
+
+    const byline = screen.getByText("Review by Yevhenii Matusevych");
+    const shortAnswer = screen.getByRole("heading", { name: "The short answer" });
+    expect(byline.compareDocumentPosition(shortAnswer) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+
+    const hire = screen.getByRole("link", { name: /hire me on upwork/i });
+    expect(hire).toHaveAttribute("href", reviewer.upwork);
+    expect(reviewer.upwork).toBe("https://www.upwork.com/freelancers/~019e9b39b80e2c15cd");
   });
 
   it("shows the page's invitation to run the attacks right after the short answer", () => {
